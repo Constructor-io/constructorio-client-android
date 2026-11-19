@@ -731,6 +731,20 @@ class ConstructorIoProductInsightsAgentTrackingTest {
     }
 
     @Test
+    fun trackProductInsightsAgentAnswerViewWithEmptyCampaignItemsOmitsCampaignFields() {
+        mockServer.enqueue(MockResponse().setResponseCode(204))
+        val request = ProductInsightsAgentAnswerViewTrackingData.build("item-1", "Is it waterproof?", "Yes.") {
+            items = listOf(
+                TrackingItem("rec-1", null, "", ""),
+                TrackingItem("rec-2", null, " ", " "),
+            )
+        }
+        val observer = ConstructorIo.trackProductInsightsAgentAnswerViewInternal(request).test()
+        observer.assertComplete()
+        assertNoCampaignFieldsOnItems(getJsonBody(awaitRequest()).getJSONArray("items"))
+    }
+
+    @Test
     fun trackProductInsightsAgentAnswerViewWithEmptyAnswerText() {
         mockServer.enqueue(MockResponse().setResponseCode(204))
         val request = ProductInsightsAgentAnswerViewTrackingData.build("item-1", "Is it waterproof?", "")

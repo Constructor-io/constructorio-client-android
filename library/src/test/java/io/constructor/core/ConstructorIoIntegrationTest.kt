@@ -18,7 +18,9 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import retrofit2.HttpException
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -1014,6 +1016,20 @@ class ConstructorIoIntegrationTest {
     }
 
     @Test
+    fun trackSearchResultsLoadedWithEmptyCampaignParamsAgainstRealResponse() {
+        val items = arrayOf(
+            TrackingItem("123", null, "", ""),
+            TrackingItem("234", null, "", ""),
+        )
+        val observer = constructorIo.trackSearchResultsLoadedInternal("titanic", 10, items = items).test()
+        // Before the CDX-756 fix the API rejects the empty campaign fields with a 400
+        val status = (observer.errors().firstOrNull() as? HttpException)?.code()
+        assertNotEquals(400, status, "API rejected empty sl_campaign_id / sl_campaign_owner with HTTP 400")
+        observer.assertComplete()
+        Thread.sleep(timeBetweenTests)
+    }
+
+    @Test
     fun trackConversionAgainstRealResponse() {
         val observer = constructorIo.trackConversionInternal(
             "Boneless Pork Shoulder Roast",
@@ -1079,6 +1095,20 @@ class ConstructorIoIntegrationTest {
             TrackingItem("234", null, testCampaignId, testCampaignOwner),
         )
         val observer = constructorIo.trackBrowseResultsLoadedInternal("group_ids", "544", items = items, resultCount = 10).test()
+        observer.assertComplete()
+        Thread.sleep(timeBetweenTests)
+    }
+
+    @Test
+    fun trackBrowseResultsLoadedWithEmptyCampaignParamsAgainstRealResponse() {
+        val items = arrayOf(
+            TrackingItem("123", null, "", ""),
+            TrackingItem("234", null, "", ""),
+        )
+        val observer = constructorIo.trackBrowseResultsLoadedInternal("group_ids", "544", items = items, resultCount = 10).test()
+        // Before the CDX-756 fix the API rejects the empty campaign fields with a 400
+        val status = (observer.errors().firstOrNull() as? HttpException)?.code()
+        assertNotEquals(400, status, "API rejected empty sl_campaign_id / sl_campaign_owner with HTTP 400")
         observer.assertComplete()
         Thread.sleep(timeBetweenTests)
     }

@@ -11,6 +11,7 @@ import io.mockk.mockk
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -102,6 +103,21 @@ class ConstructorIoResultsImpressionViewTrackingTest {
         assertEquals("shoes", requestBody["search_term"])
         assert(requestBody["items"]!!.contains("sl_campaign_id:camp-1"))
         assert(requestBody["items"]!!.contains("sl_campaign_owner:owner-a"))
+    }
+
+    @Test
+    fun trackResultsImpressionViewWithEmptyCampaignFieldsOmitsThem() {
+        mockServer.enqueue(MockResponse().setResponseCode(204))
+
+        val items = listOf(
+            ResultsImpressionItem("item-1", "Item One", slCampaignId = "", slCampaignOwner = ""),
+            ResultsImpressionItem("item-2", "Item Two", slCampaignId = " ", slCampaignOwner = " "),
+        )
+        val observer = ConstructorIo.trackResultsImpressionViewInternal(items, searchTerm = "shoes").test()
+        observer.assertComplete()
+
+        val requestBody = JSONObject(awaitRequest().body.readUtf8())
+        assertNoCampaignFieldsOnItems(requestBody.getJSONArray("items"))
     }
 
     @Test
