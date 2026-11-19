@@ -41,6 +41,7 @@ import io.constructor.injection.component.DaggerAppComponent
 import io.constructor.injection.module.AppModule
 import io.constructor.util.broadcastIntent
 import io.constructor.util.e
+import io.constructor.util.nullIfBlank
 import io.constructor.util.truncateToCodePoints
 import io.constructor.util.urlEncode
 import io.reactivex.Completable
@@ -330,8 +331,8 @@ object ConstructorIo {
             }
         }
         showHiddenFacets?.let { encodedParams.add(Constants.QueryConstants.FMT_OPTIONS.format(Constants.QueryConstants.SHOW_HIDDEN_FACETS).urlEncode() to showHiddenFacets.toString().urlEncode()) }
-    slCampaignId?.let { encodedParams.add("sl_campaign_id".urlEncode() to it.urlEncode()) }
-    slCampaignOwner?.let { encodedParams.add("sl_campaign_owner".urlEncode() to it.urlEncode()) }
+        slCampaignId.nullIfBlank()?.let { encodedParams.add("sl_campaign_id".urlEncode() to it.urlEncode()) }
+        slCampaignOwner.nullIfBlank()?.let { encodedParams.add("sl_campaign_owner".urlEncode() to it.urlEncode()) }
         groupsSortBy?.let { encodedParams.add(Constants.QueryConstants.FMT_OPTIONS.format(Constants.QueryConstants.GROUPS_SORT_BY).urlEncode() to groupsSortBy.urlEncode()) }
         groupsSortOrder?.let { encodedParams.add(Constants.QueryConstants.FMT_OPTIONS.format(Constants.QueryConstants.GROUPS_SORT_ORDER).urlEncode() to groupsSortOrder.urlEncode()) }
         resultId?.let { encodedParams.add(Constants.QueryConstants.RESULT_ID.urlEncode() to it.urlEncode()) }
@@ -1631,7 +1632,7 @@ object ConstructorIo {
         preferenceHelper.getSessionId(sessionIncrementHandler)
         val section = sectionName ?: preferenceHelper.defaultItemSection
         val itemsList: List<TrackingItem>? = when {
-            items != null -> items.toList()
+            items != null -> items.map { it.withoutBlankCampaignFields() }
             customerIds != null -> customerIds.map { id -> TrackingItem(id, null, null, null) }
             else -> null
         }
@@ -1958,7 +1959,7 @@ object ConstructorIo {
         preferenceHelper.getSessionId(sessionIncrementHandler)
         val section = sectionName ?: preferenceHelper.defaultItemSection
         val itemsList: List<TrackingItem>? = when {
-            items != null -> items.toList()
+            items != null -> items.map { it.withoutBlankCampaignFields() }
             itemIds != null -> itemIds.map { id -> TrackingItem(id, null, null, null) }
             else -> null
         }
@@ -2061,8 +2062,8 @@ object ConstructorIo {
                 section,
                 System.currentTimeMillis(),
                 resultID,
-                slCampaignId,
-                slCampaignOwner,
+                slCampaignId.nullIfBlank(),
+                slCampaignOwner.nullIfBlank(),
         )
 
         return dataManager.trackBrowseResultClick(
@@ -2219,7 +2220,7 @@ object ConstructorIo {
 
         preferenceHelper.getSessionId(sessionIncrementHandler)
         val requestBody = ResultsImpressionViewRequestBody(
-                items,
+                items.map { it.withoutBlankCampaignFields() },
                 searchTerm,
                 filterName,
                 filterValue,
@@ -2515,7 +2516,7 @@ object ConstructorIo {
         preferenceHelper.getSessionId(sessionIncrementHandler)
         val section = sectionName ?: preferenceHelper.defaultItemSection
         val itemsList: List<TrackingItem>? = when {
-            items != null -> items.toList()
+            items != null -> items.map { it.withoutBlankCampaignFields() }
             itemIds != null -> itemIds.map { id -> TrackingItem(id, null, null, null) }
             else -> null
         }
@@ -2916,7 +2917,7 @@ object ConstructorIo {
                 answerText = request.answerText.truncateToCodePoints(2000),
                 questionTopic = request.questionTopic,
                 qnaResultId = request.qnaResultId,
-                items = request.items?.take(100),
+                items = request.items?.take(100)?.map { it.withoutBlankCampaignFields() },
                 followUpQuestions = request.followUpQuestions?.take(100)?.map { ProductInsightsAgentFollowUpQuestion(it) },
                 itemName = request.itemName,
                 variationId = request.variationId,

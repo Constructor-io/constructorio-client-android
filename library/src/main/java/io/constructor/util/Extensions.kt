@@ -45,6 +45,13 @@ fun Intent.setExtra(key: String, value: Any) {
 fun String.urlEncode() = URLEncoder.encode(this, "UTF-8").replace("+", "%20")
 
 /**
+ * Returns null for a null, empty or blank string, so the value is left out of the request
+ *
+ * @suppress
+ */
+internal fun String?.nullIfBlank(): String? = if (isNullOrBlank()) null else this
+
+/**
  * Truncates to at most [maxCodePoints] Unicode code points, never splitting a surrogate pair
  *
  * @suppress
