@@ -1632,7 +1632,7 @@ object ConstructorIo {
         preferenceHelper.getSessionId(sessionIncrementHandler)
         val section = sectionName ?: preferenceHelper.defaultItemSection
         val itemsList: List<TrackingItem>? = when {
-            items != null -> items.map { it.withoutBlankCampaignFields() }
+            items != null -> items.toList()
             customerIds != null -> customerIds.map { id -> TrackingItem(id, null, null, null) }
             else -> null
         }
@@ -1959,7 +1959,7 @@ object ConstructorIo {
         preferenceHelper.getSessionId(sessionIncrementHandler)
         val section = sectionName ?: preferenceHelper.defaultItemSection
         val itemsList: List<TrackingItem>? = when {
-            items != null -> items.map { it.withoutBlankCampaignFields() }
+            items != null -> items.toList()
             itemIds != null -> itemIds.map { id -> TrackingItem(id, null, null, null) }
             else -> null
         }
@@ -2220,7 +2220,7 @@ object ConstructorIo {
 
         preferenceHelper.getSessionId(sessionIncrementHandler)
         val requestBody = ResultsImpressionViewRequestBody(
-                items.map { it.withoutBlankCampaignFields() },
+                items,
                 searchTerm,
                 filterName,
                 filterValue,
@@ -2516,7 +2516,7 @@ object ConstructorIo {
         preferenceHelper.getSessionId(sessionIncrementHandler)
         val section = sectionName ?: preferenceHelper.defaultItemSection
         val itemsList: List<TrackingItem>? = when {
-            items != null -> items.map { it.withoutBlankCampaignFields() }
+            items != null -> items.toList()
             itemIds != null -> itemIds.map { id -> TrackingItem(id, null, null, null) }
             else -> null
         }
@@ -2917,7 +2917,7 @@ object ConstructorIo {
                 answerText = request.answerText.truncateToCodePoints(2000),
                 questionTopic = request.questionTopic,
                 qnaResultId = request.qnaResultId,
-                items = request.items?.take(100)?.map { it.withoutBlankCampaignFields() },
+                items = request.items?.take(100),
                 followUpQuestions = request.followUpQuestions?.take(100)?.map { ProductInsightsAgentFollowUpQuestion(it) },
                 itemName = request.itemName,
                 variationId = request.variationId,

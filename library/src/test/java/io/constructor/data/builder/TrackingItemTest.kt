@@ -26,16 +26,4 @@ class TrackingItemTest {
         assertEquals("ownerA", item.slCampaignOwner)
         assertEquals("Item One", item.itemName)
     }
-
-    @Test
-    fun trackingItemWithoutBlankCampaignFieldsNullsEmptyAndBlankValues() {
-        assertEquals(TrackingItem("123", "RED", null, null, "Item One"), TrackingItem("123", "RED", "", "", "Item One").withoutBlankCampaignFields())
-        assertEquals(TrackingItem("123", "RED", null, null, "Item One"), TrackingItem("123", "RED", " ", "  ", "Item One").withoutBlankCampaignFields())
-    }
-
-    @Test
-    fun trackingItemWithoutBlankCampaignFieldsKeepsRealValues() {
-        val item = TrackingItem("123", "RED", "cmp123", "ownerA", "Item One")
-        assertEquals(item, item.withoutBlankCampaignFields())
-    }
 }

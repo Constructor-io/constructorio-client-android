@@ -1022,7 +1022,6 @@ class ConstructorIoIntegrationTest {
             TrackingItem("234", null, "", ""),
         )
         val observer = constructorIo.trackSearchResultsLoadedInternal("titanic", 10, items = items).test()
-        // Before the CDX-756 fix the API rejects the empty campaign fields with a 400
         val status = (observer.errors().firstOrNull() as? HttpException)?.code()
         assertNotEquals(400, status, "API rejected empty sl_campaign_id / sl_campaign_owner with HTTP 400")
         observer.assertComplete()
@@ -1106,7 +1105,6 @@ class ConstructorIoIntegrationTest {
             TrackingItem("234", null, "", ""),
         )
         val observer = constructorIo.trackBrowseResultsLoadedInternal("group_ids", "544", items = items, resultCount = 10).test()
-        // Before the CDX-756 fix the API rejects the empty campaign fields with a 400
         val status = (observer.errors().firstOrNull() as? HttpException)?.code()
         assertNotEquals(400, status, "API rejected empty sl_campaign_id / sl_campaign_owner with HTTP 400")
         observer.assertComplete()
