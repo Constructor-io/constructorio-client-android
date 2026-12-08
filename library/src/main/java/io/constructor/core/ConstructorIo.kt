@@ -41,6 +41,7 @@ import io.constructor.injection.component.DaggerAppComponent
 import io.constructor.injection.module.AppModule
 import io.constructor.util.broadcastIntent
 import io.constructor.util.e
+import io.constructor.util.nullIfBlank
 import io.constructor.util.truncateToCodePoints
 import io.constructor.util.urlEncode
 import io.reactivex.Completable
@@ -330,8 +331,8 @@ object ConstructorIo {
             }
         }
         showHiddenFacets?.let { encodedParams.add(Constants.QueryConstants.FMT_OPTIONS.format(Constants.QueryConstants.SHOW_HIDDEN_FACETS).urlEncode() to showHiddenFacets.toString().urlEncode()) }
-    slCampaignId?.let { encodedParams.add("sl_campaign_id".urlEncode() to it.urlEncode()) }
-    slCampaignOwner?.let { encodedParams.add("sl_campaign_owner".urlEncode() to it.urlEncode()) }
+        slCampaignId.nullIfBlank()?.let { encodedParams.add("sl_campaign_id".urlEncode() to it.urlEncode()) }
+        slCampaignOwner.nullIfBlank()?.let { encodedParams.add("sl_campaign_owner".urlEncode() to it.urlEncode()) }
         groupsSortBy?.let { encodedParams.add(Constants.QueryConstants.FMT_OPTIONS.format(Constants.QueryConstants.GROUPS_SORT_BY).urlEncode() to groupsSortBy.urlEncode()) }
         groupsSortOrder?.let { encodedParams.add(Constants.QueryConstants.FMT_OPTIONS.format(Constants.QueryConstants.GROUPS_SORT_ORDER).urlEncode() to groupsSortOrder.urlEncode()) }
         resultId?.let { encodedParams.add(Constants.QueryConstants.RESULT_ID.urlEncode() to it.urlEncode()) }
@@ -2061,8 +2062,8 @@ object ConstructorIo {
                 section,
                 System.currentTimeMillis(),
                 resultID,
-                slCampaignId,
-                slCampaignOwner,
+                slCampaignId.nullIfBlank(),
+                slCampaignOwner.nullIfBlank(),
         )
 
         return dataManager.trackBrowseResultClick(
