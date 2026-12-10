@@ -50,7 +50,7 @@ class ConstructorIoAgentTrackingTest {
         every { configMemoryHolder.defaultAnalyticsTags } returns mapOf("appVersion" to "123", "appPlatform" to "Android")
         every { configMemoryHolder.userId } returns "player-three"
         every { configMemoryHolder.testCellParams } returns emptyList()
-        every { configMemoryHolder.segments } returns emptyList()
+        every { configMemoryHolder.segments } returns listOf("mobile", "COUNTRY_US")
 
         val config = ConstructorIoConfig("dummyKey")
         val dataManager = createTestDataManager(preferencesHelper, configMemoryHolder)
@@ -530,6 +530,92 @@ class ConstructorIoAgentTrackingTest {
 
         val requestBody = getRequestBody(request)
         assertEquals("{appVersion:150,appPlatform:Android,test:test1}", requestBody["analytics_tags"])
+    }
+
+    // --- User ID and segments ---
+
+    @Test
+    fun trackAgentSubmitWithUserIdAndSegments() {
+        val mockResponse = MockResponse().setResponseCode(204)
+        mockServer.enqueue(mockResponse)
+
+        val observer = ConstructorIo.trackAgentSubmitInternal("find me a red shirt").test()
+        observer.assertComplete()
+        val request = awaitRequest()
+
+        val requestBody = getRequestBody(request)
+        assertEquals("player-three", requestBody["ui"])
+        assertEquals("[mobile,COUNTRY_US]", requestBody["us"])
+    }
+
+    @Test
+    fun trackAgentResultLoadStartedWithUserIdAndSegments() {
+        val mockResponse = MockResponse().setResponseCode(204)
+        mockServer.enqueue(mockResponse)
+
+        val observer = ConstructorIo.trackAgentResultLoadStartedInternal("find me a red shirt").test()
+        observer.assertComplete()
+        val request = awaitRequest()
+
+        val requestBody = getRequestBody(request)
+        assertEquals("player-three", requestBody["ui"])
+        assertEquals("[mobile,COUNTRY_US]", requestBody["us"])
+    }
+
+    @Test
+    fun trackAgentResultLoadFinishedWithUserIdAndSegments() {
+        val mockResponse = MockResponse().setResponseCode(204)
+        mockServer.enqueue(mockResponse)
+
+        val observer = ConstructorIo.trackAgentResultLoadFinishedInternal("find me a red shirt", 25).test()
+        observer.assertComplete()
+        val request = awaitRequest()
+
+        val requestBody = getRequestBody(request)
+        assertEquals("player-three", requestBody["ui"])
+        assertEquals("[mobile,COUNTRY_US]", requestBody["us"])
+    }
+
+    @Test
+    fun trackAgentResultClickWithUserIdAndSegments() {
+        val mockResponse = MockResponse().setResponseCode(204)
+        mockServer.enqueue(mockResponse)
+
+        val observer = ConstructorIo.trackAgentResultClickInternal("find me a red shirt", "result-123").test()
+        observer.assertComplete()
+        val request = awaitRequest()
+
+        val requestBody = getRequestBody(request)
+        assertEquals("player-three", requestBody["ui"])
+        assertEquals("[mobile,COUNTRY_US]", requestBody["us"])
+    }
+
+    @Test
+    fun trackAgentResultViewWithUserIdAndSegments() {
+        val mockResponse = MockResponse().setResponseCode(204)
+        mockServer.enqueue(mockResponse)
+
+        val observer = ConstructorIo.trackAgentResultViewInternal("find me a red shirt", "result-123", 5).test()
+        observer.assertComplete()
+        val request = awaitRequest()
+
+        val requestBody = getRequestBody(request)
+        assertEquals("player-three", requestBody["ui"])
+        assertEquals("[mobile,COUNTRY_US]", requestBody["us"])
+    }
+
+    @Test
+    fun trackAgentSearchSubmitWithUserIdAndSegments() {
+        val mockResponse = MockResponse().setResponseCode(204)
+        mockServer.enqueue(mockResponse)
+
+        val observer = ConstructorIo.trackAgentSearchSubmitInternal("find me a red shirt", "red shirt", "result-123").test()
+        observer.assertComplete()
+        val request = awaitRequest()
+
+        val requestBody = getRequestBody(request)
+        assertEquals("player-three", requestBody["ui"])
+        assertEquals("[mobile,COUNTRY_US]", requestBody["us"])
     }
 
     private fun awaitRequest(): RecordedRequest {
