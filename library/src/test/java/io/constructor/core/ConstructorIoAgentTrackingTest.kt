@@ -83,6 +83,8 @@ class ConstructorIoAgentTrackingTest {
         assert(request.path!!.contains("section=Products"))
         assertEquals("wacko-the-guid", requestBody["i"])
         assertEquals("67", requestBody["s"])
+        assertEquals("copper-key", requestBody["key"])
+        assertEquals("{appVersion:123,appPlatform:Android}", requestBody["analytics_tags"])
     }
 
     @Test

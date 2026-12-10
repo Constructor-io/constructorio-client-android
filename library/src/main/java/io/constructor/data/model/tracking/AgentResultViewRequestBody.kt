@@ -5,6 +5,9 @@ import com.squareup.moshi.JsonClass
 import io.constructor.data.model.common.ResultsImpressionItem
 import java.io.Serializable
 
+/**
+ * @suppress
+ */
 @JsonClass(generateAdapter = true)
 data class AgentResultViewRequestBody(
         @Json(name = "intent") val intent: String,

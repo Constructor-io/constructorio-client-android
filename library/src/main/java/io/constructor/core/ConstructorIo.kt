@@ -2958,17 +2958,16 @@ object ConstructorIo {
         preferenceHelper.getSessionId(sessionIncrementHandler)
         val section = sectionName ?: preferenceHelper.defaultItemSection
         val requestBody = AgentSubmitRequestBody(
-                intent,
-                true,
-                section,
-                BuildConfig.CLIENT_VERSION,
-                preferenceHelper.id,
-                preferenceHelper.getSessionId(),
-                preferenceHelper.apiKey,
-                configMemoryHolder.userId,
-                configMemoryHolder.segments,
-                mergeAnalyticsTags(configMemoryHolder.defaultAnalyticsTags, analyticsTags),
-                System.currentTimeMillis()
+                intent = intent,
+                section = section,
+                c = BuildConfig.CLIENT_VERSION,
+                i = preferenceHelper.id,
+                s = preferenceHelper.getSessionId(),
+                key = preferenceHelper.apiKey,
+                ui = configMemoryHolder.userId,
+                us = configMemoryHolder.segments,
+                analyticsTags = mergeAnalyticsTags(configMemoryHolder.defaultAnalyticsTags, analyticsTags),
+                _dt = System.currentTimeMillis()
         )
 
         return dataManager.trackAgentSubmit(
@@ -3000,18 +2999,17 @@ object ConstructorIo {
         preferenceHelper.getSessionId(sessionIncrementHandler)
         val section = sectionName ?: preferenceHelper.defaultItemSection
         val requestBody = AgentResultLoadStartedRequestBody(
-                intent,
-                true,
-                section,
-                intentResultId,
-                BuildConfig.CLIENT_VERSION,
-                preferenceHelper.id,
-                preferenceHelper.getSessionId(),
-                preferenceHelper.apiKey,
-                configMemoryHolder.userId,
-                configMemoryHolder.segments,
-                mergeAnalyticsTags(configMemoryHolder.defaultAnalyticsTags, analyticsTags),
-                System.currentTimeMillis()
+                intent = intent,
+                section = section,
+                intentResultId = intentResultId,
+                c = BuildConfig.CLIENT_VERSION,
+                i = preferenceHelper.id,
+                s = preferenceHelper.getSessionId(),
+                key = preferenceHelper.apiKey,
+                ui = configMemoryHolder.userId,
+                us = configMemoryHolder.segments,
+                analyticsTags = mergeAnalyticsTags(configMemoryHolder.defaultAnalyticsTags, analyticsTags),
+                _dt = System.currentTimeMillis()
         )
 
         return dataManager.trackAgentResultLoadStarted(
@@ -3044,19 +3042,18 @@ object ConstructorIo {
         preferenceHelper.getSessionId(sessionIncrementHandler)
         val section = sectionName ?: preferenceHelper.defaultItemSection
         val requestBody = AgentResultLoadFinishedRequestBody(
-                intent,
-                searchResultCount,
-                true,
-                section,
-                intentResultId,
-                BuildConfig.CLIENT_VERSION,
-                preferenceHelper.id,
-                preferenceHelper.getSessionId(),
-                preferenceHelper.apiKey,
-                configMemoryHolder.userId,
-                configMemoryHolder.segments,
-                mergeAnalyticsTags(configMemoryHolder.defaultAnalyticsTags, analyticsTags),
-                System.currentTimeMillis()
+                intent = intent,
+                searchResultCount = searchResultCount,
+                section = section,
+                intentResultId = intentResultId,
+                c = BuildConfig.CLIENT_VERSION,
+                i = preferenceHelper.id,
+                s = preferenceHelper.getSessionId(),
+                key = preferenceHelper.apiKey,
+                ui = configMemoryHolder.userId,
+                us = configMemoryHolder.segments,
+                analyticsTags = mergeAnalyticsTags(configMemoryHolder.defaultAnalyticsTags, analyticsTags),
+                _dt = System.currentTimeMillis()
         )
 
         return dataManager.trackAgentResultLoadFinished(
@@ -3092,22 +3089,21 @@ object ConstructorIo {
         preferenceHelper.getSessionId(sessionIncrementHandler)
         val section = sectionName ?: preferenceHelper.defaultItemSection
         val requestBody = AgentResultClickRequestBody(
-                intent,
-                searchResultId,
-                itemId,
-                itemName,
-                variationId,
-                true,
-                section,
-                intentResultId,
-                BuildConfig.CLIENT_VERSION,
-                preferenceHelper.id,
-                preferenceHelper.getSessionId(),
-                preferenceHelper.apiKey,
-                configMemoryHolder.userId,
-                configMemoryHolder.segments,
-                mergeAnalyticsTags(configMemoryHolder.defaultAnalyticsTags, analyticsTags),
-                System.currentTimeMillis()
+                intent = intent,
+                searchResultId = searchResultId,
+                itemId = itemId,
+                itemName = itemName,
+                variationId = variationId,
+                section = section,
+                intentResultId = intentResultId,
+                c = BuildConfig.CLIENT_VERSION,
+                i = preferenceHelper.id,
+                s = preferenceHelper.getSessionId(),
+                key = preferenceHelper.apiKey,
+                ui = configMemoryHolder.userId,
+                us = configMemoryHolder.segments,
+                analyticsTags = mergeAnalyticsTags(configMemoryHolder.defaultAnalyticsTags, analyticsTags),
+                _dt = System.currentTimeMillis()
         )
 
         return dataManager.trackAgentResultClick(
@@ -3143,21 +3139,20 @@ object ConstructorIo {
         val section = sectionName ?: preferenceHelper.defaultItemSection
         val cappedItems = items?.take(100)
         val requestBody = AgentResultViewRequestBody(
-                intent,
-                searchResultId,
-                numResultsViewed,
-                cappedItems,
-                true,
-                section,
-                intentResultId,
-                BuildConfig.CLIENT_VERSION,
-                preferenceHelper.id,
-                preferenceHelper.getSessionId(),
-                preferenceHelper.apiKey,
-                configMemoryHolder.userId,
-                configMemoryHolder.segments,
-                mergeAnalyticsTags(configMemoryHolder.defaultAnalyticsTags, analyticsTags),
-                System.currentTimeMillis()
+                intent = intent,
+                searchResultId = searchResultId,
+                numResultsViewed = numResultsViewed,
+                items = cappedItems,
+                section = section,
+                intentResultId = intentResultId,
+                c = BuildConfig.CLIENT_VERSION,
+                i = preferenceHelper.id,
+                s = preferenceHelper.getSessionId(),
+                key = preferenceHelper.apiKey,
+                ui = configMemoryHolder.userId,
+                us = configMemoryHolder.segments,
+                analyticsTags = mergeAnalyticsTags(configMemoryHolder.defaultAnalyticsTags, analyticsTags),
+                _dt = System.currentTimeMillis()
         )
 
         return dataManager.trackAgentResultView(
@@ -3191,20 +3186,19 @@ object ConstructorIo {
         preferenceHelper.getSessionId(sessionIncrementHandler)
         val section = sectionName ?: preferenceHelper.defaultItemSection
         val requestBody = AgentSearchSubmitRequestBody(
-                intent,
-                searchTerm,
-                searchResultId,
-                true,
-                section,
-                intentResultId,
-                BuildConfig.CLIENT_VERSION,
-                preferenceHelper.id,
-                preferenceHelper.getSessionId(),
-                preferenceHelper.apiKey,
-                configMemoryHolder.userId,
-                configMemoryHolder.segments,
-                mergeAnalyticsTags(configMemoryHolder.defaultAnalyticsTags, analyticsTags),
-                System.currentTimeMillis()
+                intent = intent,
+                searchTerm = searchTerm,
+                searchResultId = searchResultId,
+                section = section,
+                intentResultId = intentResultId,
+                c = BuildConfig.CLIENT_VERSION,
+                i = preferenceHelper.id,
+                s = preferenceHelper.getSessionId(),
+                key = preferenceHelper.apiKey,
+                ui = configMemoryHolder.userId,
+                us = configMemoryHolder.segments,
+                analyticsTags = mergeAnalyticsTags(configMemoryHolder.defaultAnalyticsTags, analyticsTags),
+                _dt = System.currentTimeMillis()
         )
 
         return dataManager.trackAgentSearchSubmit(

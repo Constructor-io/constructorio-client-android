@@ -515,7 +515,7 @@ Three types of these events exist:
 5. **Quiz Events** measure user interaction with quiz results
 6. **Conversion Events** measure user events like `add to cart` or `purchase`
 7. **Product Insights Agent Events** measure user interaction with the Product Insights Agent
-8. **Agent Events** measure user interaction with the AI agent search assistant
+8. **Agent Search Assistant (ASA) Events** measure user interaction with the AI agent search assistant
 
 ### Autocomplete Events
 

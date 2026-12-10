@@ -4,6 +4,9 @@ import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
 import java.io.Serializable
 
+/**
+ * @suppress
+ */
 @JsonClass(generateAdapter = true)
 data class AgentSubmitRequestBody(
         @Json(name = "intent") val intent: String,
