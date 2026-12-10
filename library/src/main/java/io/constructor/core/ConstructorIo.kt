@@ -23,12 +23,31 @@ import io.constructor.data.model.recommendations.RecommendationResultClickReques
 import io.constructor.data.model.recommendations.RecommendationResultViewRequestBody
 import io.constructor.data.model.recommendations.RecommendationsResponse
 import io.constructor.data.model.search.*
-import io.constructor.data.model.tracking.*
+import io.constructor.data.model.tracking.AgentResultClickRequestBody
+import io.constructor.data.model.tracking.AgentResultLoadFinishedRequestBody
+import io.constructor.data.model.tracking.AgentResultLoadStartedRequestBody
+import io.constructor.data.model.tracking.AgentResultViewRequestBody
+import io.constructor.data.model.tracking.AgentSearchSubmitRequestBody
+import io.constructor.data.model.tracking.AgentSubmitRequestBody
+import io.constructor.data.model.tracking.GenericResultClickRequestBody
+import io.constructor.data.model.tracking.ItemDetailLoadRequestBody
+import io.constructor.data.model.tracking.MediaImpressionRequestBody
+import io.constructor.data.model.tracking.ProductInsightsAgentAnswerFeedbackRequestBody
+import io.constructor.data.model.tracking.ProductInsightsAgentAnswerViewRequestBody
+import io.constructor.data.model.tracking.ProductInsightsAgentFollowUpQuestion
+import io.constructor.data.model.tracking.ProductInsightsAgentItemRequestBody
+import io.constructor.data.model.tracking.ProductInsightsAgentQuestionRequestBody
+import io.constructor.data.model.tracking.ProductInsightsAgentResultClickRequestBody
+import io.constructor.data.model.tracking.ProductInsightsAgentViewRequestBody
+import io.constructor.data.model.tracking.ProductInsightsAgentViewTimespanBody
+import io.constructor.data.model.tracking.ProductInsightsAgentViewsRequestBody
+import io.constructor.data.model.tracking.ResultsImpressionViewRequestBody
 import io.constructor.injection.component.AppComponent
 import io.constructor.injection.component.DaggerAppComponent
 import io.constructor.injection.module.AppModule
 import io.constructor.util.broadcastIntent
 import io.constructor.util.e
+import io.constructor.util.truncateToCodePoints
 import io.constructor.util.urlEncode
 import io.reactivex.Completable
 import io.reactivex.Observable
@@ -37,6 +56,7 @@ import io.reactivex.exceptions.UndeliverableException
 import io.reactivex.plugins.RxJavaPlugins
 import io.reactivex.schedulers.Schedulers
 import java.io.IOException
+import java.text.SimpleDateFormat
 import java.util.*
 
 typealias ConstructorError = ((Throwable) -> Unit)?
@@ -355,6 +375,20 @@ object ConstructorIo {
         }
 
         return analyticsTags
+    }
+
+    // SimpleDateFormat isn't thread-safe and tracking runs on Schedulers.io(), so create one per call
+    // Section and analytics tags are resolved the same way for every Product Insights Agent event
+    private fun ProductInsightsAgentTrackingData.resolvedSection(): String =
+        sectionName ?: preferenceHelper.defaultItemSection
+
+    private fun ProductInsightsAgentTrackingData.mergedAnalyticsTags(): Map<String, String>? =
+        mergeAnalyticsTags(configMemoryHolder.defaultAnalyticsTags, analyticsTags)
+
+    private fun formatIsoTimestamp(epochMillis: Long): String {
+        val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US)
+        format.timeZone = TimeZone.getTimeZone("UTC")
+        return format.format(Date(epochMillis))
     }
 
     /**
@@ -1487,9 +1521,38 @@ object ConstructorIo {
             t -> e("Search Submit error: ${t.message}")
         }))
     }
-    internal fun trackSearchSubmitInternal(searchTerm: String, originalQuery: String, resultGroup: ResultGroup?): Completable {
+
+    /**
+     * Tracks search submit events.
+     *
+     * Example:
+     * ```
+     * val request = SearchSubmitTrackingData.build("toothpicks", "tooth") {
+     *     setResultGroup(ResultGroup("Canned Goods", "canned-goods"))
+     *     setAnalyticsTags(mapOf("relatedSearchTerm" to "true"))
+     * }
+     * ConstructorIo.trackSearchSubmit(request)
+     * ```
+     * @param request the search submit request object holding all the tracking parameters. Any
+     *   analytics tags set on it are merged with the default analytics tags set on
+     *   [ConstructorIoConfig.defaultAnalyticsTags], with request-level values overriding defaults on
+     *   key collision.
+     */
+    fun trackSearchSubmit(request: SearchSubmitTrackingData) {
+        val completable = trackSearchSubmitInternal(request.searchTerm, request.originalQuery, request.resultGroup, request.analyticsTags)
+        disposable.add(completable.subscribeOn(Schedulers.io()).subscribe({
+            context.broadcastIntent(Constants.EVENT_QUERY_SENT, Constants.EXTRA_TERM to request.searchTerm)
+        }, {
+            t -> e("Search Submit error: ${t.message}")
+        }))
+    }
+
+    internal fun trackSearchSubmitInternal(searchTerm: String, originalQuery: String, resultGroup: ResultGroup?, analyticsTags: Map<String, String>? = null): Completable {
         preferenceHelper.getSessionId(sessionIncrementHandler)
         val encodedParams: ArrayList<Pair<String, String>> = getEncodedParams(groupId = resultGroup?.groupId, groupDisplayName = resultGroup?.displayName)
+        mergeAnalyticsTags(configMemoryHolder.defaultAnalyticsTags, analyticsTags)?.forEach { (key, value) ->
+            encodedParams.add(Constants.QueryConstants.ANALYTICS_TAGS.format(key).urlEncode() to value.urlEncode())
+        }
 
         return dataManager.trackSearchSubmit(searchTerm, arrayOf(
                 Constants.QueryConstants.ORIGINAL_QUERY to originalQuery,
@@ -1498,7 +1561,6 @@ object ConstructorIo {
     }
 
     /**
-     * @deprecated Prefer [trackSearchResultsLoaded] with an array of [TrackingItem] in place of an array of strings for customerIds.
      * Tracks search results loaded (a.k.a. search results viewed) events.
      *
      * Example:
@@ -1510,6 +1572,7 @@ object ConstructorIo {
      * @param customerIds the customerIds of shown items
      * @param analyticsTags Additional analytics tags to pass
      */
+    @Deprecated("Prefer [trackSearchResultsLoaded] with an array of [TrackingItem] in place of an array of strings for customerIds.")
     fun trackSearchResultsLoaded(term: String, resultCount: Int, customerIds: Array<String>? = null, analyticsTags: Map<String, String>? = null) {
         var completable = trackSearchResultsLoadedInternal(term, resultCount, customerIds = customerIds, analyticsTags = analyticsTags)
         disposable.add(completable.subscribeOn(Schedulers.io()).subscribe({}, { t -> e("Search Results Loaded error: ${t.message}") }))
@@ -1532,8 +1595,47 @@ object ConstructorIo {
         disposable.add(completable.subscribeOn(Schedulers.io()).subscribe({}, { t -> e("Search Results Loaded error: ${t.message}") }))
     }
 
-    internal fun trackSearchResultsLoadedInternal(term: String, resultCount: Int, customerIds: Array<String>? = null, items: Array<TrackingItem>? = null, analyticsTags: Map<String, String>? = null): Completable {
+    /**
+     * Tracks search results loaded (a.k.a. search results viewed) events, with support for the
+     * result ID, pagination, sorting and selected filters of the search results.
+     *
+     * Example:
+     * ```
+     * val request = SearchResultsLoadedData.build("tooth", 789) {
+     *     setItems(listOf(TrackingItem("1234", "2345", "camp1234", "owner-A")))
+     *     setSectionName("Products")
+     *     setAnalyticsTags(mapOf("campaign" to "summer_sale"))
+     *     setResultId("179b8a0e-3799-4a31-be87-127b06871de2")
+     *     setResultPage(3)
+     *     setSortOrder("ascending")
+     *     setSortBy("price")
+     *     setSelectedFilters(mapOf("brand" to listOf("XYZ"), "color" to listOf("black")))
+     * }
+     * ConstructorIo.trackSearchResultsLoaded(request)
+     * ```
+     * @param request the search results loaded request object holding all of the tracking parameters
+     */
+    fun trackSearchResultsLoaded(request: SearchResultsLoadedData) {
+        val completable = trackSearchResultsLoadedInternal(
+            term = request.term,
+            resultCount = request.resultCount,
+            items = request.items?.toTypedArray(),
+            sectionName = request.sectionName,
+            url = request.url,
+            analyticsTags = request.analyticsTags,
+            resultId = request.resultId,
+            resultPage = request.resultPage,
+            resultOffset = request.resultOffset,
+            sortOrder = request.sortOrder,
+            sortBy = request.sortBy,
+            selectedFilters = request.selectedFilters
+        )
+        disposable.add(completable.subscribeOn(Schedulers.io()).subscribe({}, { t -> e("Search Results Loaded error: ${t.message}") }))
+    }
+
+    internal fun trackSearchResultsLoadedInternal(term: String, resultCount: Int, customerIds: Array<String>? = null, items: Array<TrackingItem>? = null, sectionName: String? = null, url: String = "Not Available", analyticsTags: Map<String, String>? = null, resultId: String? = null, resultPage: Int? = null, resultOffset: Int? = null, sortOrder: String? = null, sortBy: String? = null, selectedFilters: Map<String, List<String>>? = null): Completable {
         preferenceHelper.getSessionId(sessionIncrementHandler)
+        val section = sectionName ?: preferenceHelper.defaultItemSection
         val itemsList: List<TrackingItem>? = when {
             items != null -> items.toList()
             customerIds != null -> customerIds.map { id -> TrackingItem(id, null, null, null) }
@@ -1543,7 +1645,13 @@ object ConstructorIo {
                 term,
                 itemsList,
                 resultCount,
-                "Not Available",
+                resultId,
+                resultPage,
+                resultOffset,
+                sortOrder,
+                sortBy,
+                selectedFilters,
+                url,
                 BuildConfig.CLIENT_VERSION,
                 preferenceHelper.id,
                 preferenceHelper.getSessionId(),
@@ -1552,7 +1660,7 @@ object ConstructorIo {
                 configMemoryHolder.segments,
                 mergeAnalyticsTags(configMemoryHolder.defaultAnalyticsTags, analyticsTags),
                 true,
-                preferenceHelper.defaultItemSection,
+                section,
                 System.currentTimeMillis()
         )
 
@@ -1758,7 +1866,6 @@ object ConstructorIo {
     }
 
     /**
-     * @deprecated Prefer [trackBrowseResultsLoaded] with an array of [TrackingItem] in place of an array of strings for itemIds.
      * Tracks browse result loaded (a.k.a. browse results viewed) events.
      *
      * Example:
@@ -1771,6 +1878,7 @@ object ConstructorIo {
      * @param resultCount the number of results for that filter name/value pair
      * @param analyticsTags Additional analytics tags to pass
      */
+    @Deprecated("Prefer [trackBrowseResultsLoaded] with an array of [TrackingItem] in place of an array of strings for itemIds.")
     fun trackBrowseResultsLoaded(filterName: String, filterValue: String, itemIds: Array<String>, resultCount: Int, sectionName: String? = null, url: String = "Not Available", analyticsTags: Map<String, String>? = null) {
         var completable = trackBrowseResultsLoadedInternal(filterName, filterValue, itemIds = itemIds, resultCount = resultCount, sectionName = sectionName, url = url, analyticsTags = analyticsTags)
         disposable.add(completable.subscribeOn(Schedulers.io()).subscribe({}, { t -> e("Browse Results Loaded error: ${t.message}") }))
@@ -1813,7 +1921,46 @@ object ConstructorIo {
         }))
     }
 
-    internal fun trackBrowseResultsLoadedInternal(filterName: String, filterValue: String, itemIds: Array<String>? = null, items: Array<TrackingItem>? = null, resultCount: Int, sectionName: String? = null, url: String = "Not Available", analyticsTags: Map<String, String>? = null): Completable {
+    /**
+     * Tracks browse result loaded (a.k.a. browse results viewed) events, with support for the
+     * result ID, pagination, sorting and selected filters of the browse results.
+     *
+     * Example:
+     * ```
+     * val request = BrowseResultsLoadedData.build("group_id", "Snacks", 674) {
+     *     setItems(listOf(TrackingItem("1234", "2345", "camp1234", "owner-A")))
+     *     setSectionName("Products")
+     *     setAnalyticsTags(mapOf("campaign" to "summer_sale"))
+     *     setResultId("179b8a0e-3799-4a31-be87-127b06871de2")
+     *     setResultPage(3)
+     *     setSortOrder("ascending")
+     *     setSortBy("price")
+     *     setSelectedFilters(mapOf("brand" to listOf("XYZ"), "color" to listOf("black")))
+     * }
+     * ConstructorIo.trackBrowseResultsLoaded(request)
+     * ```
+     * @param request the browse results loaded request object holding all of the tracking parameters
+     */
+    fun trackBrowseResultsLoaded(request: BrowseResultsLoadedData) {
+        val completable = trackBrowseResultsLoadedInternal(
+            request.filterName,
+            request.filterValue,
+            items = request.items?.toTypedArray(),
+            resultCount = request.resultCount,
+            sectionName = request.sectionName,
+            url = request.url,
+            analyticsTags = request.analyticsTags,
+            resultId = request.resultId,
+            resultPage = request.resultPage,
+            resultOffset = request.resultOffset,
+            sortOrder = request.sortOrder,
+            sortBy = request.sortBy,
+            selectedFilters = request.selectedFilters
+        )
+        disposable.add(completable.subscribeOn(Schedulers.io()).subscribe({}, { t -> e("Browse Results Loaded error: ${t.message}") }))
+    }
+
+    internal fun trackBrowseResultsLoadedInternal(filterName: String, filterValue: String, itemIds: Array<String>? = null, items: Array<TrackingItem>? = null, resultCount: Int, sectionName: String? = null, url: String = "Not Available", analyticsTags: Map<String, String>? = null, resultId: String? = null, resultPage: Int? = null, resultOffset: Int? = null, sortOrder: String? = null, sortBy: String? = null, selectedFilters: Map<String, List<String>>? = null): Completable {
         preferenceHelper.getSessionId(sessionIncrementHandler)
         val section = sectionName ?: preferenceHelper.defaultItemSection
         val itemsList: List<TrackingItem>? = when {
@@ -1826,6 +1973,12 @@ object ConstructorIo {
                 filterValue,
                 itemsList,
                 resultCount,
+                resultId,
+                resultPage,
+                resultOffset,
+                sortOrder,
+                sortBy,
+                selectedFilters,
                 url,
                 BuildConfig.CLIENT_VERSION,
                 preferenceHelper.id,
@@ -2300,7 +2453,7 @@ object ConstructorIo {
      * ConstructorIo.trackRecommendationResultsView("Best_Sellers", arrayOf("123", "234"), 4, 1, 4, "179b8a0e-3799-4a31-be87-127b06871de2", "Products")
      * ```
      * @param podId The pod id
-     * @param itemIds the item ids of the dislayed items
+     * @param itemIds the item ids of the displayed items
      * @param numResultsViewed The count of recommendation results being viewed
      * @param resultPage The current page that recommendation result is on
      * @param resultCount The total number of recommendation results
@@ -2309,8 +2462,9 @@ object ConstructorIo {
      * @param analyticsTags Additional analytics tags to pass
      * @param seedItemIds The seed item ID(s) used to generate the recommendation results
      */
+    @Deprecated("Prefer [trackRecommendationResultsView] with an array of [TrackingItem] in place of an array of strings for itemIds.")
     fun trackRecommendationResultsView(podId: String, itemIds: Array<String>, numResultsViewed: Int, resultPage: Int? = null, resultCount: Int? = null, resultId: String? = null, sectionName: String? = null, url: String = "Not Available", analyticsTags: Map<String, String>? = null, seedItemIds: List<String>? = null) {
-        var completable = trackRecommendationResultsViewInternal(podId, itemIds, numResultsViewed, resultPage, resultCount, resultId, sectionName, url, analyticsTags, seedItemIds)
+        val completable = trackRecommendationResultsViewInternal(podId, itemIds, numResultsViewed, resultPage, resultCount, resultId, sectionName, url, analyticsTags, seedItemIds)
         disposable.add(completable.subscribeOn(Schedulers.io()).subscribe({}, {
                 t -> e("Recommendation Results View error: ${t.message}")
         }))
@@ -2333,19 +2487,47 @@ object ConstructorIo {
      * @param seedItemIds The seed item ID(s) used to generate the recommendation results
      */
     fun trackRecommendationResultsView(podId: String, numResultsViewed: Int, resultPage: Int? = null, resultCount: Int? = null, resultId: String? = null, sectionName: String? = null, url: String = "Not Available", analyticsTags: Map<String, String>? = null, seedItemIds: List<String>? = null) {
-        var completable = trackRecommendationResultsViewInternal(podId, null, numResultsViewed, resultPage, resultCount, resultId, sectionName, url, analyticsTags, seedItemIds)
+        val completable = trackRecommendationResultsViewInternal(podId, null, numResultsViewed, resultPage, resultCount, resultId, sectionName, url, analyticsTags, seedItemIds)
         disposable.add(completable.subscribeOn(Schedulers.io()).subscribe({}, {
             t -> e("Recommendation Results View error: ${t.message}")
         }))
     }
 
-    internal fun trackRecommendationResultsViewInternal(podId: String, itemIds: Array<String>? = null, numResultsViewed: Int, resultPage: Int? = null, resultCount: Int? = null, resultId: String? = null, sectionName: String? = null, url: String = "Not Available", analyticsTags: Map<String, String>? = null, seedItemIds: List<String>? = null): Completable {
+    /**
+     * Tracks recommendation result view events.
+     *
+     * Example:
+     * ```
+     * ConstructorIo.trackRecommendationResultsView("Best_Sellers", arrayOf(TrackingItem("1234", "2345", "camp1234", "owner-A")), 4, 1, 4, "179b8a0e-3799-4a31-be87-127b06871de2", "Products")
+     * ```
+     * @param podId The pod id
+     * @param items the displayed items
+     * @param numResultsViewed The count of recommendation results being viewed
+     * @param resultPage The current page that recommendation result is on
+     * @param resultCount The total number of recommendation results
+     * @param resultId The result ID of the recommendation response that the selection came from
+     * @param sectionName The section that the results came from, i.e. "Products"
+     * @param analyticsTags Additional analytics tags to pass
+     * @param seedItemIds The seed item ID(s) used to generate the recommendation results
+     */
+    fun trackRecommendationResultsView(podId: String, items: Array<TrackingItem>, numResultsViewed: Int, resultPage: Int? = null, resultCount: Int? = null, resultId: String? = null, sectionName: String? = null, url: String = "Not Available", analyticsTags: Map<String, String>? = null, seedItemIds: List<String>? = null) {
+        val completable = trackRecommendationResultsViewInternal(podId, null, numResultsViewed, resultPage, resultCount, resultId, sectionName, url, analyticsTags, seedItemIds, items)
+        disposable.add(completable.subscribeOn(Schedulers.io()).subscribe({}, {
+                t -> e("Recommendation Results View error: ${t.message}")
+        }))
+    }
+
+    internal fun trackRecommendationResultsViewInternal(podId: String, itemIds: Array<String>? = null, numResultsViewed: Int, resultPage: Int? = null, resultCount: Int? = null, resultId: String? = null, sectionName: String? = null, url: String = "Not Available", analyticsTags: Map<String, String>? = null, seedItemIds: List<String>? = null, items: Array<TrackingItem>? = null): Completable {
         preferenceHelper.getSessionId(sessionIncrementHandler)
         val section = sectionName ?: preferenceHelper.defaultItemSection
-        val items = itemIds?.map{ item -> TrackingItem(item, null, null, null)}
+        val itemsList: List<TrackingItem>? = when {
+            items != null -> items.toList()
+            itemIds != null -> itemIds.map { id -> TrackingItem(id, null, null, null) }
+            else -> null
+        }
         val recommendationResultViewRequestBody = RecommendationResultViewRequestBody(
                 podId,
-                items,
+                itemsList,
                 numResultsViewed,
                 resultPage,
                 resultCount,
@@ -2366,6 +2548,390 @@ object ConstructorIo {
 
         return dataManager.trackRecommendationResultsView(
                 recommendationResultViewRequestBody,
+                arrayOf(Constants.QueryConstants.SECTION to section)
+        )
+    }
+
+    /**
+     * Tracks Product Insights Agent focus events.
+     *
+     * Example:
+     * ```
+     * val request = ProductInsightsAgentFocusTrackingData.build("1234567-AB") {
+     *     itemName = "Waterproof Jacket"
+     * }
+     * ConstructorIo.trackProductInsightsAgentFocus(request)
+     * ```
+     * @param request the Product Insights Agent focus request object holding all the tracking parameters. Any
+     *   analytics tags set on it are merged with the default analytics tags set on
+     *   [ConstructorIoConfig.defaultAnalyticsTags], with request-level values overriding defaults on
+     *   key collision.
+     */
+    fun trackProductInsightsAgentFocus(request: ProductInsightsAgentFocusTrackingData) {
+        val completable = trackProductInsightsAgentFocusInternal(request)
+        disposable.add(completable.subscribeOn(Schedulers.io()).subscribe({}, {
+            t -> e("Product Insights Agent Focus error: ${t.message}")
+        }))
+    }
+
+    internal fun trackProductInsightsAgentFocusInternal(request: ProductInsightsAgentFocusTrackingData): Completable {
+        preferenceHelper.getSessionId(sessionIncrementHandler)
+        val section = request.resolvedSection()
+        val requestBody = ProductInsightsAgentItemRequestBody(
+                itemId = request.itemId,
+                itemName = request.itemName,
+                variationId = request.variationId,
+                threadId = request.threadId,
+                analyticsTags = request.mergedAnalyticsTags()
+        )
+
+        return dataManager.trackProductInsightsAgentFocus(
+                requestBody,
+                arrayOf(Constants.QueryConstants.SECTION to section)
+        )
+    }
+
+    /**
+     * Tracks Product Insights Agent out of view events.
+     *
+     * Example:
+     * ```
+     * val request = ProductInsightsAgentOutOfViewTrackingData.build("1234567-AB") {
+     *     itemName = "Waterproof Jacket"
+     * }
+     * ConstructorIo.trackProductInsightsAgentOutOfView(request)
+     * ```
+     * @param request the Product Insights Agent out of view request object holding all the tracking parameters. Any
+     *   analytics tags set on it are merged with the default analytics tags set on
+     *   [ConstructorIoConfig.defaultAnalyticsTags], with request-level values overriding defaults on
+     *   key collision.
+     */
+    fun trackProductInsightsAgentOutOfView(request: ProductInsightsAgentOutOfViewTrackingData) {
+        val completable = trackProductInsightsAgentOutOfViewInternal(request)
+        disposable.add(completable.subscribeOn(Schedulers.io()).subscribe({}, {
+            t -> e("Product Insights Agent Out Of View error: ${t.message}")
+        }))
+    }
+
+    internal fun trackProductInsightsAgentOutOfViewInternal(request: ProductInsightsAgentOutOfViewTrackingData): Completable {
+        preferenceHelper.getSessionId(sessionIncrementHandler)
+        val section = request.resolvedSection()
+        val requestBody = ProductInsightsAgentItemRequestBody(
+                itemId = request.itemId,
+                itemName = request.itemName,
+                variationId = request.variationId,
+                threadId = request.threadId,
+                analyticsTags = request.mergedAnalyticsTags()
+        )
+
+        return dataManager.trackProductInsightsAgentOutOfView(
+                requestBody,
+                arrayOf(Constants.QueryConstants.SECTION to section)
+        )
+    }
+
+    /**
+     * Tracks Product Insights Agent view events.
+     *
+     * Example:
+     * ```
+     * val request = ProductInsightsAgentViewTrackingData.build(
+     *     "1234567-AB",
+     *     listOf(ProductInsightsAgentQuestion("Is it waterproof?", "Durability"))
+     * ) {
+     *     itemName = "Waterproof Jacket"
+     * }
+     * ConstructorIo.trackProductInsightsAgentView(request)
+     * ```
+     * @param request the Product Insights Agent view request object holding all the tracking parameters. Any
+     *   analytics tags set on it are merged with the default analytics tags set on
+     *   [ConstructorIoConfig.defaultAnalyticsTags], with request-level values overriding defaults on
+     *   key collision.
+     */
+    fun trackProductInsightsAgentView(request: ProductInsightsAgentViewTrackingData) {
+        val completable = trackProductInsightsAgentViewInternal(request)
+        disposable.add(completable.subscribeOn(Schedulers.io()).subscribe({}, {
+            t -> e("Product Insights Agent View error: ${t.message}")
+        }))
+    }
+
+    internal fun trackProductInsightsAgentViewInternal(request: ProductInsightsAgentViewTrackingData): Completable {
+        preferenceHelper.getSessionId(sessionIncrementHandler)
+        val section = request.resolvedSection()
+        val requestBody = ProductInsightsAgentViewRequestBody(
+                itemId = request.itemId,
+                questions = request.questions,
+                itemName = request.itemName,
+                variationId = request.variationId,
+                threadId = request.threadId,
+                analyticsTags = request.mergedAnalyticsTags()
+        )
+
+        return dataManager.trackProductInsightsAgentView(
+                requestBody,
+                arrayOf(Constants.QueryConstants.SECTION to section)
+        )
+    }
+
+    /**
+     * Tracks Product Insights Agent views events.
+     *
+     * Example:
+     * ```
+     * val request = ProductInsightsAgentViewsTrackingData.build(
+     *     "1234567-AB",
+     *     listOf(ProductInsightsAgentQuestion("Is it waterproof?")),
+     *     listOf(ProductInsightsAgentViewTimespan(viewStartedAtMillis, System.currentTimeMillis()))
+     * ) {
+     *     itemName = "Waterproof Jacket"
+     * }
+     * ConstructorIo.trackProductInsightsAgentViews(request)
+     * ```
+     * @param request the Product Insights Agent views request object holding all the tracking parameters. Any
+     *   analytics tags set on it are merged with the default analytics tags set on
+     *   [ConstructorIoConfig.defaultAnalyticsTags], with request-level values overriding defaults on
+     *   key collision.
+     */
+    fun trackProductInsightsAgentViews(request: ProductInsightsAgentViewsTrackingData) {
+        val completable = trackProductInsightsAgentViewsInternal(request)
+        disposable.add(completable.subscribeOn(Schedulers.io()).subscribe({}, {
+            t -> e("Product Insights Agent Views error: ${t.message}")
+        }))
+    }
+
+    internal fun trackProductInsightsAgentViewsInternal(request: ProductInsightsAgentViewsTrackingData): Completable {
+        preferenceHelper.getSessionId(sessionIncrementHandler)
+        val section = request.resolvedSection()
+        val requestBody = ProductInsightsAgentViewsRequestBody(
+                itemId = request.itemId,
+                questions = request.questions,
+                viewTimespans = request.viewTimespans.map {
+                    ProductInsightsAgentViewTimespanBody(formatIsoTimestamp(it.start), formatIsoTimestamp(it.end))
+                },
+                itemName = request.itemName,
+                variationId = request.variationId,
+                threadId = request.threadId,
+                analyticsTags = request.mergedAnalyticsTags()
+        )
+
+        return dataManager.trackProductInsightsAgentViews(
+                requestBody,
+                arrayOf(Constants.QueryConstants.SECTION to section)
+        )
+    }
+
+    /**
+     * Tracks Product Insights Agent question click events.
+     *
+     * Example:
+     * ```
+     * val request = ProductInsightsAgentQuestionClickTrackingData.build("1234567-AB", "Is it waterproof?") {
+     *     questionTopic = "Durability"
+     * }
+     * ConstructorIo.trackProductInsightsAgentQuestionClick(request)
+     * ```
+     * @param request the Product Insights Agent question click request object holding all the tracking parameters. Any
+     *   analytics tags set on it are merged with the default analytics tags set on
+     *   [ConstructorIoConfig.defaultAnalyticsTags], with request-level values overriding defaults on
+     *   key collision.
+     */
+    fun trackProductInsightsAgentQuestionClick(request: ProductInsightsAgentQuestionClickTrackingData) {
+        val completable = trackProductInsightsAgentQuestionClickInternal(request)
+        disposable.add(completable.subscribeOn(Schedulers.io()).subscribe({}, {
+            t -> e("Product Insights Agent Question Click error: ${t.message}")
+        }))
+    }
+
+    internal fun trackProductInsightsAgentQuestionClickInternal(request: ProductInsightsAgentQuestionClickTrackingData): Completable {
+        preferenceHelper.getSessionId(sessionIncrementHandler)
+        val section = request.resolvedSection()
+        val requestBody = ProductInsightsAgentQuestionRequestBody(
+                itemId = request.itemId,
+                question = request.question,
+                questionTopic = request.questionTopic,
+                itemName = request.itemName,
+                variationId = request.variationId,
+                threadId = request.threadId,
+                analyticsTags = request.mergedAnalyticsTags()
+        )
+
+        return dataManager.trackProductInsightsAgentQuestionClick(
+                requestBody,
+                arrayOf(Constants.QueryConstants.SECTION to section)
+        )
+    }
+
+    /**
+     * Tracks Product Insights Agent question submit events.
+     *
+     * Example:
+     * ```
+     * val request = ProductInsightsAgentQuestionSubmitTrackingData.build("1234567-AB", "Is it waterproof?") {
+     *     threadId = "thread-123"
+     * }
+     * ConstructorIo.trackProductInsightsAgentQuestionSubmit(request)
+     * ```
+     * @param request the Product Insights Agent question submit request object holding all the tracking parameters. Any
+     *   analytics tags set on it are merged with the default analytics tags set on
+     *   [ConstructorIoConfig.defaultAnalyticsTags], with request-level values overriding defaults on
+     *   key collision.
+     */
+    fun trackProductInsightsAgentQuestionSubmit(request: ProductInsightsAgentQuestionSubmitTrackingData) {
+        val completable = trackProductInsightsAgentQuestionSubmitInternal(request)
+        disposable.add(completable.subscribeOn(Schedulers.io()).subscribe({}, {
+            t -> e("Product Insights Agent Question Submit error: ${t.message}")
+        }))
+    }
+
+    internal fun trackProductInsightsAgentQuestionSubmitInternal(request: ProductInsightsAgentQuestionSubmitTrackingData): Completable {
+        preferenceHelper.getSessionId(sessionIncrementHandler)
+        val section = request.resolvedSection()
+        val requestBody = ProductInsightsAgentQuestionRequestBody(
+                itemId = request.itemId,
+                question = request.question,
+                questionTopic = request.questionTopic,
+                itemName = request.itemName,
+                variationId = request.variationId,
+                threadId = request.threadId,
+                analyticsTags = request.mergedAnalyticsTags()
+        )
+
+        return dataManager.trackProductInsightsAgentQuestionSubmit(
+                requestBody,
+                arrayOf(Constants.QueryConstants.SECTION to section)
+        )
+    }
+
+    /**
+     * Tracks Product Insights Agent answer feedback events.
+     *
+     * Example:
+     * ```
+     * val request = ProductInsightsAgentAnswerFeedbackTrackingData.build("1234567-AB", ProductInsightsAgentFeedbackLabel.THUMBS_UP) {
+     *     qnaResultId = "qna-result-123"
+     * }
+     * ConstructorIo.trackProductInsightsAgentAnswerFeedback(request)
+     * ```
+     * @param request the Product Insights Agent answer feedback request object holding all the tracking parameters. Any
+     *   analytics tags set on it are merged with the default analytics tags set on
+     *   [ConstructorIoConfig.defaultAnalyticsTags], with request-level values overriding defaults on
+     *   key collision.
+     */
+    fun trackProductInsightsAgentAnswerFeedback(request: ProductInsightsAgentAnswerFeedbackTrackingData) {
+        val completable = trackProductInsightsAgentAnswerFeedbackInternal(request)
+        disposable.add(completable.subscribeOn(Schedulers.io()).subscribe({}, {
+            t -> e("Product Insights Agent Answer Feedback error: ${t.message}")
+        }))
+    }
+
+    internal fun trackProductInsightsAgentAnswerFeedbackInternal(request: ProductInsightsAgentAnswerFeedbackTrackingData): Completable {
+        preferenceHelper.getSessionId(sessionIncrementHandler)
+        val section = request.resolvedSection()
+        val requestBody = ProductInsightsAgentAnswerFeedbackRequestBody(
+                itemId = request.itemId,
+                feedbackLabel = request.feedbackLabel,
+                qnaResultId = request.qnaResultId,
+                itemName = request.itemName,
+                variationId = request.variationId,
+                threadId = request.threadId,
+                analyticsTags = request.mergedAnalyticsTags()
+        )
+
+        return dataManager.trackProductInsightsAgentAnswerFeedback(
+                requestBody,
+                arrayOf(Constants.QueryConstants.SECTION to section)
+        )
+    }
+
+    /**
+     * Tracks Product Insights Agent result click events.
+     *
+     * Example:
+     * ```
+     * val request = ProductInsightsAgentResultClickTrackingData.build("rec-123", "Is it waterproof?", "1234567-AB") {
+     *     position = 0
+     *     qnaResultId = "qna-result-123"
+     * }
+     * ConstructorIo.trackProductInsightsAgentResultClick(request)
+     * ```
+     * @param request the Product Insights Agent result click request object holding all the tracking parameters. Any
+     *   analytics tags set on it are merged with the default analytics tags set on
+     *   [ConstructorIoConfig.defaultAnalyticsTags], with request-level values overriding defaults on
+     *   key collision.
+     */
+    fun trackProductInsightsAgentResultClick(request: ProductInsightsAgentResultClickTrackingData) {
+        val completable = trackProductInsightsAgentResultClickInternal(request)
+        disposable.add(completable.subscribeOn(Schedulers.io()).subscribe({}, {
+            t -> e("Product Insights Agent Result Click error: ${t.message}")
+        }))
+    }
+
+    internal fun trackProductInsightsAgentResultClickInternal(request: ProductInsightsAgentResultClickTrackingData): Completable {
+        preferenceHelper.getSessionId(sessionIncrementHandler)
+        val section = request.resolvedSection()
+        val requestBody = ProductInsightsAgentResultClickRequestBody(
+                itemId = request.itemId,
+                question = request.question,
+                seedItemId = request.seedItemId,
+                position = request.position,
+                seedItemName = request.seedItemName,
+                seedVariationId = request.seedVariationId,
+                qnaResultId = request.qnaResultId,
+                itemName = request.itemName,
+                variationId = request.variationId,
+                threadId = request.threadId,
+                analyticsTags = request.mergedAnalyticsTags()
+        )
+
+        return dataManager.trackProductInsightsAgentResultClick(
+                requestBody,
+                arrayOf(Constants.QueryConstants.SECTION to section)
+        )
+    }
+
+    /**
+     * Tracks Product Insights Agent answer view events.
+     *
+     * Example:
+     * ```
+     * val request = ProductInsightsAgentAnswerViewTrackingData.build("1234567-AB", "Is it waterproof?", "Yes, it is fully waterproof.") {
+     *     qnaResultId = "qna-result-123"
+     *     items = listOf(TrackingItem("rec-123", null, null, null))
+     *     followUpQuestions = listOf("Is it breathable?")
+     * }
+     * ConstructorIo.trackProductInsightsAgentAnswerView(request)
+     * ```
+     * @param request the Product Insights Agent answer view request object holding all the tracking parameters. Any
+     *   analytics tags set on it are merged with the default analytics tags set on
+     *   [ConstructorIoConfig.defaultAnalyticsTags], with request-level values overriding defaults on
+     *   key collision.
+     */
+    fun trackProductInsightsAgentAnswerView(request: ProductInsightsAgentAnswerViewTrackingData) {
+        val completable = trackProductInsightsAgentAnswerViewInternal(request)
+        disposable.add(completable.subscribeOn(Schedulers.io()).subscribe({}, {
+            t -> e("Product Insights Agent Answer View error: ${t.message}")
+        }))
+    }
+
+    internal fun trackProductInsightsAgentAnswerViewInternal(request: ProductInsightsAgentAnswerViewTrackingData): Completable {
+        preferenceHelper.getSessionId(sessionIncrementHandler)
+        val section = request.resolvedSection()
+        val requestBody = ProductInsightsAgentAnswerViewRequestBody(
+                itemId = request.itemId,
+                question = request.question,
+                answerText = request.answerText.truncateToCodePoints(2000),
+                questionTopic = request.questionTopic,
+                qnaResultId = request.qnaResultId,
+                items = request.items?.take(100),
+                followUpQuestions = request.followUpQuestions?.take(100)?.map { ProductInsightsAgentFollowUpQuestion(it) },
+                itemName = request.itemName,
+                variationId = request.variationId,
+                threadId = request.threadId,
+                analyticsTags = request.mergedAnalyticsTags()
+        )
+
+        return dataManager.trackProductInsightsAgentAnswerView(
+                requestBody,
                 arrayOf(Constants.QueryConstants.SECTION to section)
         )
     }

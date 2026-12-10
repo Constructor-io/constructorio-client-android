@@ -2,6 +2,23 @@ package io.constructor.data.remote
 
 import io.constructor.data.model.autocomplete.AutocompleteResponse
 import io.constructor.data.model.browse.*
+import io.constructor.data.model.tracking.AgentResultClickRequestBody
+import io.constructor.data.model.tracking.AgentResultLoadFinishedRequestBody
+import io.constructor.data.model.tracking.AgentResultLoadStartedRequestBody
+import io.constructor.data.model.tracking.AgentResultViewRequestBody
+import io.constructor.data.model.tracking.AgentSearchSubmitRequestBody
+import io.constructor.data.model.tracking.AgentSubmitRequestBody
+import io.constructor.data.model.tracking.GenericResultClickRequestBody
+import io.constructor.data.model.tracking.ItemDetailLoadRequestBody
+import io.constructor.data.model.tracking.MediaImpressionRequestBody
+import io.constructor.data.model.tracking.ProductInsightsAgentAnswerFeedbackRequestBody
+import io.constructor.data.model.tracking.ProductInsightsAgentAnswerViewRequestBody
+import io.constructor.data.model.tracking.ProductInsightsAgentItemRequestBody
+import io.constructor.data.model.tracking.ProductInsightsAgentQuestionRequestBody
+import io.constructor.data.model.tracking.ProductInsightsAgentResultClickRequestBody
+import io.constructor.data.model.tracking.ProductInsightsAgentViewRequestBody
+import io.constructor.data.model.tracking.ProductInsightsAgentViewsRequestBody
+import io.constructor.data.model.tracking.ResultsImpressionViewRequestBody
 import io.constructor.data.model.conversion.ConversionRequestBody
 import io.constructor.data.model.purchase.PurchaseRequestBody
 import io.constructor.data.model.quiz.*
@@ -9,7 +26,6 @@ import io.constructor.data.model.recommendations.RecommendationResultClickReques
 import io.constructor.data.model.recommendations.RecommendationResultViewRequestBody
 import io.constructor.data.model.recommendations.RecommendationsResponse
 import io.constructor.data.model.search.*
-import io.constructor.data.model.tracking.*
 import io.reactivex.Completable
 import io.reactivex.Single
 import okhttp3.ResponseBody
@@ -145,6 +161,45 @@ interface ConstructorApi {
     @POST(ApiPaths.URL_RESULTS_IMPRESSION_VIEW_EVENT)
     fun trackResultsImpressionView(@Body body: ResultsImpressionViewRequestBody, @QueryMap params: Map<String, String>): Completable
 
+    @GET
+    fun getQuizNextQuestion(@Url quizUrl: String): Single<Result<ResponseBody>>
+
+    @GET
+    suspend fun getQuizNextQuestionCRT(@Url quizUrl: String): QuizQuestionResponse
+
+    @GET
+    fun getQuizResults(@Url quizUrl: String): Single<Result<ResponseBody>>
+
+    @GET
+    suspend fun getQuizResultsCRT(@Url quizUrl: String): QuizResultsResponse
+
+    @POST(ApiPaths.URL_PRODUCT_INSIGHTS_AGENT_FOCUS_EVENT)
+    fun trackProductInsightsAgentFocus(@Body body: ProductInsightsAgentItemRequestBody, @QueryMap params: Map<String, String>): Completable
+
+    @POST(ApiPaths.URL_PRODUCT_INSIGHTS_AGENT_OUT_OF_VIEW_EVENT)
+    fun trackProductInsightsAgentOutOfView(@Body body: ProductInsightsAgentItemRequestBody, @QueryMap params: Map<String, String>): Completable
+
+    @POST(ApiPaths.URL_PRODUCT_INSIGHTS_AGENT_VIEW_EVENT)
+    fun trackProductInsightsAgentView(@Body body: ProductInsightsAgentViewRequestBody, @QueryMap params: Map<String, String>): Completable
+
+    @POST(ApiPaths.URL_PRODUCT_INSIGHTS_AGENT_VIEWS_EVENT)
+    fun trackProductInsightsAgentViews(@Body body: ProductInsightsAgentViewsRequestBody, @QueryMap params: Map<String, String>): Completable
+
+    @POST(ApiPaths.URL_PRODUCT_INSIGHTS_AGENT_QUESTION_CLICK_EVENT)
+    fun trackProductInsightsAgentQuestionClick(@Body body: ProductInsightsAgentQuestionRequestBody, @QueryMap params: Map<String, String>): Completable
+
+    @POST(ApiPaths.URL_PRODUCT_INSIGHTS_AGENT_QUESTION_SUBMIT_EVENT)
+    fun trackProductInsightsAgentQuestionSubmit(@Body body: ProductInsightsAgentQuestionRequestBody, @QueryMap params: Map<String, String>): Completable
+
+    @POST(ApiPaths.URL_PRODUCT_INSIGHTS_AGENT_ANSWER_FEEDBACK_EVENT)
+    fun trackProductInsightsAgentAnswerFeedback(@Body body: ProductInsightsAgentAnswerFeedbackRequestBody, @QueryMap params: Map<String, String>): Completable
+
+    @POST(ApiPaths.URL_PRODUCT_INSIGHTS_AGENT_RESULT_CLICK_EVENT)
+    fun trackProductInsightsAgentResultClick(@Body body: ProductInsightsAgentResultClickRequestBody, @QueryMap params: Map<String, String>): Completable
+
+    @POST(ApiPaths.URL_PRODUCT_INSIGHTS_AGENT_ANSWER_VIEW_EVENT)
+    fun trackProductInsightsAgentAnswerView(@Body body: ProductInsightsAgentAnswerViewRequestBody, @QueryMap params: Map<String, String>): Completable
+
     @POST(ApiPaths.URL_AGENT_SUBMIT_EVENT)
     fun trackAgentSubmit(@Body body: AgentSubmitRequestBody, @QueryMap params: Map<String, String>): Completable
 
@@ -162,16 +217,4 @@ interface ConstructorApi {
 
     @POST(ApiPaths.URL_AGENT_SEARCH_SUBMIT_EVENT)
     fun trackAgentSearchSubmit(@Body body: AgentSearchSubmitRequestBody, @QueryMap params: Map<String, String>): Completable
-
-    @GET
-    fun getQuizNextQuestion(@Url quizUrl: String): Single<Result<ResponseBody>>
-
-    @GET
-    suspend fun getQuizNextQuestionCRT(@Url quizUrl: String): QuizQuestionResponse
-
-    @GET
-    fun getQuizResults(@Url quizUrl: String): Single<Result<ResponseBody>>
-
-    @GET
-    suspend fun getQuizResultsCRT(@Url quizUrl: String): QuizResultsResponse
 }
