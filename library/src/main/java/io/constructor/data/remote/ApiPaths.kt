@@ -47,4 +47,11 @@ object ApiPaths {
     const val URL_PRODUCT_INSIGHTS_AGENT_ANSWER_FEEDBACK_EVENT = "v2/behavioral_action/product_insights_agent_answer_feedback"
     const val URL_PRODUCT_INSIGHTS_AGENT_RESULT_CLICK_EVENT = "v2/behavioral_action/product_insights_agent_result_click"
     const val URL_PRODUCT_INSIGHTS_AGENT_ANSWER_VIEW_EVENT = "v2/behavioral_action/product_insights_agent_answer_view"
+
+    const val URL_AGENT_SUBMIT_EVENT = "v2/behavioral_action/assistant_submit"
+    const val URL_AGENT_RESULT_LOAD_STARTED_EVENT = "v2/behavioral_action/assistant_result_load_start"
+    const val URL_AGENT_RESULT_LOAD_FINISHED_EVENT = "v2/behavioral_action/assistant_result_load_finish"
+    const val URL_AGENT_RESULT_CLICK_EVENT = "v2/behavioral_action/assistant_search_result_click"
+    const val URL_AGENT_RESULT_VIEW_EVENT = "v2/behavioral_action/assistant_search_result_view"
+    const val URL_AGENT_SEARCH_SUBMIT_EVENT = "v2/behavioral_action/assistant_search_submit"
 }

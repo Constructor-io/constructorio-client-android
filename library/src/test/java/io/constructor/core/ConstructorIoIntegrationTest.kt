@@ -5,6 +5,7 @@ import io.constructor.data.builder.*
 import io.constructor.data.local.PreferencesHelper
 import io.constructor.data.memory.ConfigMemoryHolder
 import io.constructor.data.model.common.VariationsMap
+import io.constructor.data.model.common.ResultsImpressionItem
 import io.constructor.data.model.common.TrackingItem
 import io.constructor.data.model.tracking.ProductInsightsAgentFeedbackLabel
 import io.constructor.data.model.tracking.ProductInsightsAgentQuestion
@@ -2031,6 +2032,55 @@ class ConstructorIoIntegrationTest {
     fun trackProductInsightsAgentAnswerViewWithRequiredFieldsOnlyAgainstRealResponse() {
         val request = ProductInsightsAgentAnswerViewTrackingData.build("10001", "Is it waterproof?", "a".repeat(2001))
         val observer = constructorIo.trackProductInsightsAgentAnswerViewInternal(request).test()
+        observer.assertComplete()
+        observer.assertNoErrors()
+        Thread.sleep(timeBetweenTests)
+    }
+
+    @Test
+    fun trackAgentSubmitAgainstRealResponse() {
+        val observer = constructorIo.trackAgentSubmitInternal("find me a red shirt", analyticsTags = mapOf("test" to "test1")).test()
+        observer.assertComplete()
+        observer.assertNoErrors()
+        Thread.sleep(timeBetweenTests)
+    }
+
+    @Test
+    fun trackAgentResultLoadStartedAgainstRealResponse() {
+        val observer = constructorIo.trackAgentResultLoadStartedInternal("find me a red shirt", intentResultId = "intent-result-cdx-475", analyticsTags = mapOf("test" to "test1")).test()
+        observer.assertComplete()
+        observer.assertNoErrors()
+        Thread.sleep(timeBetweenTests)
+    }
+
+    @Test
+    fun trackAgentResultLoadFinishedAgainstRealResponse() {
+        val observer = constructorIo.trackAgentResultLoadFinishedInternal("find me a red shirt", 25, intentResultId = "intent-result-cdx-475", analyticsTags = mapOf("test" to "test1")).test()
+        observer.assertComplete()
+        observer.assertNoErrors()
+        Thread.sleep(timeBetweenTests)
+    }
+
+    @Test
+    fun trackAgentResultClickAgainstRealResponse() {
+        val observer = constructorIo.trackAgentResultClickInternal("find me a red shirt", "result-cdx-475", "10001", "item1", "20001", intentResultId = "intent-result-cdx-475", analyticsTags = mapOf("test" to "test1")).test()
+        observer.assertComplete()
+        observer.assertNoErrors()
+        Thread.sleep(timeBetweenTests)
+    }
+
+    @Test
+    fun trackAgentResultViewAgainstRealResponse() {
+        val items = listOf(ResultsImpressionItem("10001", "item1", "20001"), ResultsImpressionItem("10002", "item2"))
+        val observer = constructorIo.trackAgentResultViewInternal("find me a red shirt", "result-cdx-475", 2, items, intentResultId = "intent-result-cdx-475", analyticsTags = mapOf("test" to "test1")).test()
+        observer.assertComplete()
+        observer.assertNoErrors()
+        Thread.sleep(timeBetweenTests)
+    }
+
+    @Test
+    fun trackAgentSearchSubmitAgainstRealResponse() {
+        val observer = constructorIo.trackAgentSearchSubmitInternal("find me a red shirt", "red shirt", "result-cdx-475", intentResultId = "intent-result-cdx-475", analyticsTags = mapOf("test" to "test1")).test()
         observer.assertComplete()
         observer.assertNoErrors()
         Thread.sleep(timeBetweenTests)

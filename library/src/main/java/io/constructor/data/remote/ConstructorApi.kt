@@ -2,6 +2,12 @@ package io.constructor.data.remote
 
 import io.constructor.data.model.autocomplete.AutocompleteResponse
 import io.constructor.data.model.browse.*
+import io.constructor.data.model.tracking.AgentResultClickRequestBody
+import io.constructor.data.model.tracking.AgentResultLoadFinishedRequestBody
+import io.constructor.data.model.tracking.AgentResultLoadStartedRequestBody
+import io.constructor.data.model.tracking.AgentResultViewRequestBody
+import io.constructor.data.model.tracking.AgentSearchSubmitRequestBody
+import io.constructor.data.model.tracking.AgentSubmitRequestBody
 import io.constructor.data.model.tracking.GenericResultClickRequestBody
 import io.constructor.data.model.tracking.ItemDetailLoadRequestBody
 import io.constructor.data.model.tracking.MediaImpressionRequestBody
@@ -193,4 +199,22 @@ interface ConstructorApi {
 
     @POST(ApiPaths.URL_PRODUCT_INSIGHTS_AGENT_ANSWER_VIEW_EVENT)
     fun trackProductInsightsAgentAnswerView(@Body body: ProductInsightsAgentAnswerViewRequestBody, @QueryMap params: Map<String, String>): Completable
+
+    @POST(ApiPaths.URL_AGENT_SUBMIT_EVENT)
+    fun trackAgentSubmit(@Body body: AgentSubmitRequestBody, @QueryMap params: Map<String, String>): Completable
+
+    @POST(ApiPaths.URL_AGENT_RESULT_LOAD_STARTED_EVENT)
+    fun trackAgentResultLoadStarted(@Body body: AgentResultLoadStartedRequestBody, @QueryMap params: Map<String, String>): Completable
+
+    @POST(ApiPaths.URL_AGENT_RESULT_LOAD_FINISHED_EVENT)
+    fun trackAgentResultLoadFinished(@Body body: AgentResultLoadFinishedRequestBody, @QueryMap params: Map<String, String>): Completable
+
+    @POST(ApiPaths.URL_AGENT_RESULT_CLICK_EVENT)
+    fun trackAgentResultClick(@Body body: AgentResultClickRequestBody, @QueryMap params: Map<String, String>): Completable
+
+    @POST(ApiPaths.URL_AGENT_RESULT_VIEW_EVENT)
+    fun trackAgentResultView(@Body body: AgentResultViewRequestBody, @QueryMap params: Map<String, String>): Completable
+
+    @POST(ApiPaths.URL_AGENT_SEARCH_SUBMIT_EVENT)
+    fun trackAgentSearchSubmit(@Body body: AgentSearchSubmitRequestBody, @QueryMap params: Map<String, String>): Completable
 }
