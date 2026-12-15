@@ -7,6 +7,7 @@ import io.constructor.BuildConfig
 import io.constructor.data.interceptor.RequestInterceptor
 import io.constructor.data.local.PreferencesHelper
 import io.constructor.data.memory.ConfigMemoryHolder
+import io.constructor.data.model.dataadapter.BlankCampaignFieldsAdapter
 import io.constructor.data.model.dataadapter.ResultDataAdapter
 import io.constructor.injection.ConstructorSdk
 import io.reactivex.schedulers.Schedulers
@@ -72,5 +73,6 @@ object NetworkModule {
     internal fun provideMoshi(): Moshi = Moshi
         .Builder()
         .add(ResultDataAdapter())
+        .add(BlankCampaignFieldsAdapter())
         .build()
 }

@@ -4,6 +4,9 @@ import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
 import java.io.Serializable
 
+/**
+ * An empty or blank [slCampaignId] / [slCampaignOwner] is left out of the request (see `BlankCampaignFieldsAdapter`).
+ */
 @JsonClass(generateAdapter = true)
 data class ResultsImpressionItem(
         @Json(name = "item_id") val itemId: String,

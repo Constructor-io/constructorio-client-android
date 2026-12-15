@@ -16,6 +16,8 @@ import io.mockk.mockk
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -25,7 +27,27 @@ import java.net.URLEncoder
 import java.util.*
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+
+/**
+ * Asserts `sl_campaign_id` / `sl_campaign_owner` are absent from a JSON object.
+ * Use with a parsed body: [getRequestBody] strips quotes, so it can't tell `""` from a missing field.
+ */
+internal fun assertNoCampaignFields(json: JSONObject) {
+    assertFalse(json.has("sl_campaign_id"), "sl_campaign_id should be omitted, was: $json")
+    assertFalse(json.has("sl_campaign_owner"), "sl_campaign_owner should be omitted, was: $json")
+}
+
+internal fun assertNoCampaignFieldsOnItems(items: JSONArray) {
+    for (i in 0 until items.length()) assertNoCampaignFields(items.getJSONObject(i))
+}
+
+internal fun assertNoCampaignParams(request: RecordedRequest) {
+    val params = request.requestUrl!!.queryParameterNames
+    assertFalse("sl_campaign_id" in params, "sl_campaign_id should be omitted, params: $params")
+    assertFalse("sl_campaign_owner" in params, "sl_campaign_owner should be omitted, params: $params")
+}
 
 internal fun getRequestBody(request: RecordedRequest): Map<String, String> {
     val requestBodyString = request.body.readUtf8().drop(1).dropLast(1).replace("\"", "")
@@ -429,6 +451,45 @@ class ConstructorIoTrackingTest {
     }
 
     @Test
+    fun trackSearchResultLoadedWithEmptyCampaignItemsOmitsCampaignFields() {
+        mockServer.enqueue(MockResponse().setResponseCode(204))
+        val items = arrayOf(
+            TrackingItem("123", "RED", "", ""),
+            TrackingItem("234", null, "", "")
+        )
+        val observer = ConstructorIo.trackSearchResultsLoadedInternal("titanic", 10, null, items).test()
+        observer.assertComplete()
+        val requestBody = JSONObject(mockServer.takeRequest().body.readUtf8())
+        assertNoCampaignFieldsOnItems(requestBody.getJSONArray("items"))
+    }
+
+    @Test
+    fun trackSearchResultLoadedWithBlankCampaignItemsOmitsCampaignFields() {
+        mockServer.enqueue(MockResponse().setResponseCode(204))
+        val items = arrayOf(TrackingItem("123", "RED", " ", "  "))
+        val observer = ConstructorIo.trackSearchResultsLoadedInternal("titanic", 10, null, items).test()
+        observer.assertComplete()
+        val requestBody = JSONObject(mockServer.takeRequest().body.readUtf8())
+        assertNoCampaignFieldsOnItems(requestBody.getJSONArray("items"))
+    }
+
+    @Test
+    fun trackSearchResultLoadedWithMixedCampaignItemsKeepsRealCampaignFields() {
+        mockServer.enqueue(MockResponse().setResponseCode(204))
+        val items = arrayOf(
+            TrackingItem("123", null, "cmp123", "ownerA"),
+            TrackingItem("234", null, "", "")
+        )
+        val observer = ConstructorIo.trackSearchResultsLoadedInternal("titanic", 10, null, items).test()
+        observer.assertComplete()
+        val requestItems = JSONObject(mockServer.takeRequest().body.readUtf8()).getJSONArray("items")
+        assertEquals(2, requestItems.length())
+        assertEquals("cmp123", requestItems.getJSONObject(0).getString("sl_campaign_id"))
+        assertEquals("ownerA", requestItems.getJSONObject(0).getString("sl_campaign_owner"))
+        assertNoCampaignFields(requestItems.getJSONObject(1))
+    }
+
+    @Test
     fun trackSearchResultLoadedWithCustomerIDs() {
         val mockResponse = MockResponse().setResponseCode(204)
         mockServer.enqueue(mockResponse)
@@ -610,6 +671,22 @@ class ConstructorIoTrackingTest {
         val request = mockServer.takeRequest()
         assert(request.path!!.contains("sl_campaign_id=cmp123"))
         assert(request.path!!.contains("sl_campaign_owner=ownerA"))
+    }
+
+    @Test
+    fun trackSearchResultClickWithEmptyCampaignParamsOmitsThem() {
+        mockServer.enqueue(MockResponse().setResponseCode(204))
+        val observer = ConstructorIo.trackSearchResultClickInternal("Fancy Item", "123", null, "titanic", "Products", "abc", "", "").test()
+        observer.assertComplete()
+        assertNoCampaignParams(mockServer.takeRequest())
+    }
+
+    @Test
+    fun trackSearchResultClickWithBlankCampaignParamsOmitsThem() {
+        mockServer.enqueue(MockResponse().setResponseCode(204))
+        val observer = ConstructorIo.trackSearchResultClickInternal("Fancy Item", "123", null, "titanic", "Products", "abc", " ", " ").test()
+        observer.assertComplete()
+        assertNoCampaignParams(mockServer.takeRequest())
     }
 
     @Test
@@ -943,6 +1020,45 @@ class ConstructorIoTrackingTest {
     }
 
     @Test
+    fun trackBrowseResultLoadedWithEmptyCampaignItemsOmitsCampaignFields() {
+        mockServer.enqueue(MockResponse().setResponseCode(204))
+        val items = arrayOf(
+            TrackingItem("123", "RED", "", ""),
+            TrackingItem("234", null, "", "")
+        )
+        val observer = ConstructorIo.trackBrowseResultsLoadedInternal("group_id", "Movies", null, items, 10).test()
+        observer.assertComplete()
+        val requestBody = JSONObject(mockServer.takeRequest().body.readUtf8())
+        assertNoCampaignFieldsOnItems(requestBody.getJSONArray("items"))
+    }
+
+    @Test
+    fun trackBrowseResultLoadedWithBlankCampaignItemsOmitsCampaignFields() {
+        mockServer.enqueue(MockResponse().setResponseCode(204))
+        val items = arrayOf(TrackingItem("123", "RED", " ", "  "))
+        val observer = ConstructorIo.trackBrowseResultsLoadedInternal("group_id", "Movies", null, items, 10).test()
+        observer.assertComplete()
+        val requestBody = JSONObject(mockServer.takeRequest().body.readUtf8())
+        assertNoCampaignFieldsOnItems(requestBody.getJSONArray("items"))
+    }
+
+    @Test
+    fun trackBrowseResultLoadedWithMixedCampaignItemsKeepsRealCampaignFields() {
+        mockServer.enqueue(MockResponse().setResponseCode(204))
+        val items = arrayOf(
+            TrackingItem("123", null, "cmp123", "ownerA"),
+            TrackingItem("234", null, "", "")
+        )
+        val observer = ConstructorIo.trackBrowseResultsLoadedInternal("group_id", "Movies", null, items, 10).test()
+        observer.assertComplete()
+        val requestItems = JSONObject(mockServer.takeRequest().body.readUtf8()).getJSONArray("items")
+        assertEquals(2, requestItems.length())
+        assertEquals("cmp123", requestItems.getJSONObject(0).getString("sl_campaign_id"))
+        assertEquals("ownerA", requestItems.getJSONObject(0).getString("sl_campaign_owner"))
+        assertNoCampaignFields(requestItems.getJSONObject(1))
+    }
+
+    @Test
     fun trackBrowseResultLoadedWithAnalyticsTags() {
         val mockResponse = MockResponse().setResponseCode(204)
         mockServer.enqueue(mockResponse)
@@ -1129,6 +1245,22 @@ class ConstructorIoTrackingTest {
         val requestBody = getRequestBody(request)
         assertEquals("cmp123", requestBody["sl_campaign_id"])
         assertEquals("ownerA", requestBody["sl_campaign_owner"])
+    }
+
+    @Test
+    fun trackBrowseResultClickWithEmptyCampaignParamsOmitsThem() {
+        mockServer.enqueue(MockResponse().setResponseCode(204))
+        val observer = ConstructorIo.trackBrowseResultClickInternal("group_id", "Movies", "123", null, 4, "Products", "xyz", "", "").test()
+        observer.assertComplete()
+        assertNoCampaignFields(JSONObject(mockServer.takeRequest().body.readUtf8()))
+    }
+
+    @Test
+    fun trackBrowseResultClickWithBlankCampaignParamsOmitsThem() {
+        mockServer.enqueue(MockResponse().setResponseCode(204))
+        val observer = ConstructorIo.trackBrowseResultClickInternal("group_id", "Movies", "123", null, 4, "Products", "xyz", " ", " ").test()
+        observer.assertComplete()
+        assertNoCampaignFields(JSONObject(mockServer.takeRequest().body.readUtf8()))
     }
 
     @Test
@@ -1582,6 +1714,19 @@ class ConstructorIoTrackingTest {
         assertEquals("4", requestBody["num_results_viewed"])
         assertEquals("POST", request.method)
         assert(request.path!!.startsWith(path))
+    }
+
+    @Test
+    fun trackRecommendationResultsViewWithEmptyCampaignItemsOmitsCampaignFields() {
+        mockServer.enqueue(MockResponse().setResponseCode(204))
+        val items = arrayOf(
+            TrackingItem("123", "RED", "", ""),
+            TrackingItem("234", null, " ", " ")
+        )
+        val observer = ConstructorIo.trackRecommendationResultsViewInternal("pdp5", numResultsViewed = 2, items = items).test()
+        observer.assertComplete()
+        val requestBody = JSONObject(mockServer.takeRequest().body.readUtf8())
+        assertNoCampaignFieldsOnItems(requestBody.getJSONArray("items"))
     }
 
     @Test
