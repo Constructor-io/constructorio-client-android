@@ -86,6 +86,32 @@ class ConstructorIoBrowseTest {
     }
 
     @Test
+    fun getBrowseResultsWithNullResultDataFields() {
+        val mockResponse = MockResponse().setResponseCode(200).setBody(
+            """{"response": {"results": [
+                {"value": "Item 1", "data": {"id": null, "description": null, "image_url": null, "url": null, "price": 1.25}},
+                {"value": "Item 2", "data": {"id": "2", "description": "Second", "image_url": "https://a.b/2.png", "url": "/2"}}
+            ], "total_num_results": 2}, "result_id": "id"}"""
+        )
+        mockServer.enqueue(mockResponse)
+        val observer = constructorIo.getBrowseResults("group_id", "Beverages").test()
+        observer.assertComplete()
+        observer.assertNoErrors()
+
+        val results = observer.values()[0].get()?.response?.results
+        assertEquals(2, results?.size)
+        assertEquals(null, results!![0].data.id)
+        assertEquals(null, results[0].data.description)
+        assertEquals(null, results[0].data.imageUrl)
+        assertEquals(null, results[0].data.url)
+        assertEquals(1.25, results[0].data.metadata?.get("price"))
+        assertEquals("2", results[1].data.id)
+        assertEquals("Second", results[1].data.description)
+        assertEquals("https://a.b/2.png", results[1].data.imageUrl)
+        assertEquals("/2", results[1].data.url)
+    }
+
+    @Test
     fun getBrowseResultsWithServerError() {
         val mockResponse = MockResponse().setResponseCode(500).setBody("Internal server error")
         mockServer.enqueue(mockResponse)

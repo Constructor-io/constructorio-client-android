@@ -19,7 +19,7 @@ class ResultDataAdapter {
     @FromJson fun fromJson(jsonReader: JsonReader, facetDelegate: JsonAdapter<List<ResultFacet>>, resultGroupDelegate: JsonAdapter<List<ResultGroup>>): ResultData {
         jsonReader.beginObject()
         var metadata: HashMap<String, Any?> = hashMapOf()
-        var id = ""
+        var id: String? = ""
         var description: String? = null
         var imageUrl: String? = null
         var url: String? = null
@@ -28,16 +28,16 @@ class ResultDataAdapter {
         while (jsonReader.hasNext()) {
             when (jsonReader.selectName(NAMES)) {
                 0 -> {
-                    id = jsonReader.nextString()
+                    id = nextNullableString(jsonReader)
                 }
                 1 -> {
-                    description = jsonReader.nextString()
+                    description = nextNullableString(jsonReader)
                 }
                 2 -> {
-                    imageUrl = jsonReader.nextString()
+                    imageUrl = nextNullableString(jsonReader)
                 }
                 3 -> {
-                    url = jsonReader.nextString()
+                    url = nextNullableString(jsonReader)
                 }
                 4 -> {
                     facets = facetDelegate.fromJsonValue(jsonReader.readJsonValue())
@@ -54,5 +54,8 @@ class ResultDataAdapter {
         return ResultData(description, id, url, imageUrl, groups, facets, metadata)
 
     }
+
+    private fun nextNullableString(jsonReader: JsonReader): String? =
+        if (jsonReader.peek() == JsonReader.Token.NULL) jsonReader.nextNull() else jsonReader.nextString()
 
 }

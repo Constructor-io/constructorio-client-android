@@ -73,6 +73,22 @@ class ConstructorIoAutocompleteTest {
     }
 
     @Test
+    fun getAutocompleteResultsWithNullResultDataFields() {
+        val mockResponse = MockResponse().setResponseCode(200).setBody(
+            """{"sections": {"Products": [
+                {"value": "Item 1", "data": {"id": "1", "description": null, "image_url": null, "url": null}},
+                {"value": "Item 2", "data": {"id": "2", "description": "Second"}}
+            ]}, "result_id": "id"}"""
+        )
+        mockServer.enqueue(mockResponse)
+        val observer = constructorIo.getAutocompleteResults("titanic").test()
+        observer.assertComplete().assertValue {
+            val products = it.get()?.sections?.get("Products")
+            products?.size == 2 && products[0].data.description == null && products[1].data.description == "Second"
+        }
+    }
+
+    @Test
     fun getAutocompleteResultsWithTotalNumResultsPerSection() {
         val mockResponse = MockResponse().setResponseCode(200)
             .setBody(TestDataLoader.loadAsString("autocomplete_response.json"))
