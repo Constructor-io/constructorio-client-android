@@ -53,17 +53,17 @@ In most cases, you will want to store those parameters as cookies preferably as 
 When A/B testing, it is important to specify which cell the user is being assigned to. Information about the test cell can be set through the `ConstructorIoConfig` object.
 
 ```kotlin
-var ConstructorIoConfig(
+val config = ConstructorIoConfig(
   apiKey = "YOUR API KEY",
   serviceUrl = "ac.cnstrc.com", // default
-  testCells = listOf("constructorio_test" to "control_1")
+  testCells = listOf("constructorio" to "control")
 )
 
 // Create the client instance
 ConstructorIo.init(this, config)
 
 // The test cells can be edited after creating the client instance
-constructorIo.testCells = listOf("constructorio_test" to "control_1")
+ConstructorIo.testCells = listOf("constructorio" to "constructor")
 ```
 
 ## 6. Request Autocomplete Results
