@@ -15,6 +15,7 @@ data class AgentSearchSubmitRequestBody(
         @Json(name = "beacon") val beacon: Boolean = true,
         @Json(name = "section") val section: String?,
         @Json(name = "intent_result_id") val intentResultId: String?,
+        @Json(name = "thread_id") val threadId: String?,
         @Json(name = "c") val c: String,
         @Json(name = "i") val i: String,
         @Json(name = "s") val s: Int,

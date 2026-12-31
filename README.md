@@ -790,9 +790,26 @@ ConstructorIo.trackProductInsightsAgentResultClick(
 
 ### Agent Search Assistant (ASA) Events
 
+Every ASA event accepts an optional `threadId` to group the events of one agent conversation.
+
 ```kotlin
-// Track when a user submits an intent to the agent (intent, sectionName?)
+// Track when a user taps a CTA that opens or starts the agent (mode, agentDomain?, positionOnPage?, pageType?, instanceId?, sectionName?)
+ConstructorIo.trackAgentButtonClick(
+    mode = AgentMode.CHAT,
+    agentDomain = "assistant",
+    positionOnPage = "search_bar",
+    pageType = AgentPageType.PDP,
+    instanceId = 1
+)
+
+// Track when a user submits an intent to the agent (intent, sectionName?, analyticsTags?, threadId?, source?)
+// source is where the intent came from: AgentSubmitSource.INPUT (typed), SUGGESTION (suggestion chip) or FOLLOW_UP (follow-up chip)
 ConstructorIo.trackAgentSubmit("find me a red shirt")
+ConstructorIo.trackAgentSubmit(
+    intent = "show me cheaper ones",
+    threadId = "thread-123",
+    source = AgentSubmitSource.FOLLOW_UP
+)
 
 // Track when agent results start loading (intent, sectionName?, intentResultId?)
 ConstructorIo.trackAgentResultLoadStarted("find me a red shirt", intentResultId = "intent-123")

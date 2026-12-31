@@ -4,6 +4,7 @@ import com.squareup.moshi.Moshi
 import io.constructor.data.local.PreferencesHelper
 import io.constructor.data.model.autocomplete.AutocompleteResponse
 import io.constructor.data.model.browse.*
+import io.constructor.data.model.tracking.AgentButtonClickRequestBody
 import io.constructor.data.model.tracking.AgentResultClickRequestBody
 import io.constructor.data.model.tracking.AgentResultLoadFinishedRequestBody
 import io.constructor.data.model.tracking.AgentResultLoadStartedRequestBody
@@ -466,5 +467,9 @@ constructor(private val constructorApi: ConstructorApi, @ConstructorSdk private 
 
     fun trackAgentSearchSubmit(body: AgentSearchSubmitRequestBody, params: Array<Pair<String, String>> = arrayOf()): Completable {
         return constructorApi.trackAgentSearchSubmit(body, params.toMap())
+    }
+
+    fun trackAgentButtonClick(body: AgentButtonClickRequestBody, params: Array<Pair<String, String>> = arrayOf()): Completable {
+        return constructorApi.trackAgentButtonClick(body, params.toMap())
     }
 }

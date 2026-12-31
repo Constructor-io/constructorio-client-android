@@ -2,6 +2,7 @@ package io.constructor.data.remote
 
 import io.constructor.data.model.autocomplete.AutocompleteResponse
 import io.constructor.data.model.browse.*
+import io.constructor.data.model.tracking.AgentButtonClickRequestBody
 import io.constructor.data.model.tracking.AgentResultClickRequestBody
 import io.constructor.data.model.tracking.AgentResultLoadFinishedRequestBody
 import io.constructor.data.model.tracking.AgentResultLoadStartedRequestBody
@@ -217,4 +218,7 @@ interface ConstructorApi {
 
     @POST(ApiPaths.URL_AGENT_SEARCH_SUBMIT_EVENT)
     fun trackAgentSearchSubmit(@Body body: AgentSearchSubmitRequestBody, @QueryMap params: Map<String, String>): Completable
+
+    @POST(ApiPaths.URL_AGENT_BUTTON_CLICK_EVENT)
+    fun trackAgentButtonClick(@Body body: AgentButtonClickRequestBody, @QueryMap params: Map<String, String>): Completable
 }

@@ -7,6 +7,9 @@ import io.constructor.data.memory.ConfigMemoryHolder
 import io.constructor.data.model.common.VariationsMap
 import io.constructor.data.model.common.ResultsImpressionItem
 import io.constructor.data.model.common.TrackingItem
+import io.constructor.data.model.tracking.AgentMode
+import io.constructor.data.model.tracking.AgentPageType
+import io.constructor.data.model.tracking.AgentSubmitSource
 import io.constructor.data.model.tracking.ProductInsightsAgentFeedbackLabel
 import io.constructor.data.model.tracking.ProductInsightsAgentQuestion
 import io.constructor.data.model.tracking.ProductInsightsAgentViewTimespan
@@ -2081,6 +2084,38 @@ class ConstructorIoIntegrationTest {
     @Test
     fun trackAgentSearchSubmitAgainstRealResponse() {
         val observer = constructorIo.trackAgentSearchSubmitInternal("find me a red shirt", "red shirt", "result-cdx-475", intentResultId = "intent-result-cdx-475", analyticsTags = mapOf("test" to "test1")).test()
+        observer.assertComplete()
+        observer.assertNoErrors()
+        Thread.sleep(timeBetweenTests)
+    }
+
+    @Test
+    fun trackAgentSubmitWithThreadIdAndSourceAgainstRealResponse() {
+        val observer = constructorIo.trackAgentSubmitInternal("find me a red shirt", analyticsTags = mapOf("test" to "test1"), threadId = "thread-cdx-794", source = AgentSubmitSource.FOLLOW_UP).test()
+        observer.assertComplete()
+        observer.assertNoErrors()
+        Thread.sleep(timeBetweenTests)
+    }
+
+    @Test
+    fun trackAgentResultClickWithThreadIdAgainstRealResponse() {
+        val observer = constructorIo.trackAgentResultClickInternal("find me a red shirt", "result-cdx-794", "10001", "item1", "20001", intentResultId = "intent-result-cdx-794", threadId = "thread-cdx-794").test()
+        observer.assertComplete()
+        observer.assertNoErrors()
+        Thread.sleep(timeBetweenTests)
+    }
+
+    @Test
+    fun trackAgentButtonClickAgainstRealResponse() {
+        val observer = constructorIo.trackAgentButtonClickInternal(AgentMode.CHAT, "assistant", positionOnPage = "search_bar", pageType = AgentPageType.PDP, instanceId = 1, analyticsTags = mapOf("test" to "test1")).test()
+        observer.assertComplete()
+        observer.assertNoErrors()
+        Thread.sleep(timeBetweenTests)
+    }
+
+    @Test
+    fun trackAgentButtonClickWithRequiredParamsAgainstRealResponse() {
+        val observer = constructorIo.trackAgentButtonClickInternal(AgentMode.SEARCH).test()
         observer.assertComplete()
         observer.assertNoErrors()
         Thread.sleep(timeBetweenTests)
