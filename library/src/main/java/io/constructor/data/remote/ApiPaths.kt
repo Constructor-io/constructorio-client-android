@@ -54,4 +54,5 @@ object ApiPaths {
     const val URL_AGENT_RESULT_CLICK_EVENT = "v2/behavioral_action/assistant_search_result_click"
     const val URL_AGENT_RESULT_VIEW_EVENT = "v2/behavioral_action/assistant_search_result_view"
     const val URL_AGENT_SEARCH_SUBMIT_EVENT = "v2/behavioral_action/assistant_search_submit"
+    const val URL_AGENT_BUTTON_CLICK_EVENT = "v2/behavioral_action/ai_agent_button_click"
 }

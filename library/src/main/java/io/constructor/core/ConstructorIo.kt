@@ -23,6 +23,9 @@ import io.constructor.data.model.recommendations.RecommendationResultClickReques
 import io.constructor.data.model.recommendations.RecommendationResultViewRequestBody
 import io.constructor.data.model.recommendations.RecommendationsResponse
 import io.constructor.data.model.search.*
+import io.constructor.data.model.tracking.AgentButtonClickRequestBody
+import io.constructor.data.model.tracking.AgentMode
+import io.constructor.data.model.tracking.AgentPageType
 import io.constructor.data.model.tracking.AgentResultClickRequestBody
 import io.constructor.data.model.tracking.AgentResultLoadFinishedRequestBody
 import io.constructor.data.model.tracking.AgentResultLoadStartedRequestBody
@@ -2946,20 +2949,24 @@ object ConstructorIo {
      * @param intent the user's intent/query submitted to the agent
      * @param sectionName the section name (defaults to "Products")
      * @param analyticsTags additional analytics tags to pass
+     * @param threadId the thread identifier grouping events within one agent conversation
+     * @param source the entry point the intent was submitted from (see [io.constructor.data.model.tracking.AgentSubmitSource]): typed input, a suggestion chip or a follow-up chip
      */
-    fun trackAgentSubmit(intent: String, sectionName: String? = null, analyticsTags: Map<String, String>? = null) {
-        val completable = trackAgentSubmitInternal(intent, sectionName, analyticsTags)
+    fun trackAgentSubmit(intent: String, sectionName: String? = null, analyticsTags: Map<String, String>? = null, threadId: String? = null, source: String? = null) {
+        val completable = trackAgentSubmitInternal(intent, sectionName, analyticsTags, threadId, source)
         disposable.add(completable.subscribeOn(Schedulers.io()).subscribe({}, {
             t -> e("Agent Submit error: ${t.message}")
         }))
     }
 
-    internal fun trackAgentSubmitInternal(intent: String, sectionName: String? = null, analyticsTags: Map<String, String>? = null): Completable {
+    internal fun trackAgentSubmitInternal(intent: String, sectionName: String? = null, analyticsTags: Map<String, String>? = null, threadId: String? = null, source: String? = null): Completable {
         preferenceHelper.getSessionId(sessionIncrementHandler)
         val section = sectionName ?: preferenceHelper.defaultItemSection
         val requestBody = AgentSubmitRequestBody(
                 intent = intent,
                 section = section,
+                threadId = threadId?.ifEmpty { null },
+                source = source?.ifEmpty { null },
                 c = BuildConfig.CLIENT_VERSION,
                 i = preferenceHelper.id,
                 s = preferenceHelper.getSessionId(),
@@ -2987,21 +2994,23 @@ object ConstructorIo {
      * @param sectionName the section name (defaults to "Products")
      * @param intentResultId the intent result identifier
      * @param analyticsTags additional analytics tags to pass
+     * @param threadId the thread identifier grouping events within one agent conversation
      */
-    fun trackAgentResultLoadStarted(intent: String, sectionName: String? = null, intentResultId: String? = null, analyticsTags: Map<String, String>? = null) {
-        val completable = trackAgentResultLoadStartedInternal(intent, sectionName, intentResultId, analyticsTags)
+    fun trackAgentResultLoadStarted(intent: String, sectionName: String? = null, intentResultId: String? = null, analyticsTags: Map<String, String>? = null, threadId: String? = null) {
+        val completable = trackAgentResultLoadStartedInternal(intent, sectionName, intentResultId, analyticsTags, threadId)
         disposable.add(completable.subscribeOn(Schedulers.io()).subscribe({}, {
             t -> e("Agent Result Load Started error: ${t.message}")
         }))
     }
 
-    internal fun trackAgentResultLoadStartedInternal(intent: String, sectionName: String? = null, intentResultId: String? = null, analyticsTags: Map<String, String>? = null): Completable {
+    internal fun trackAgentResultLoadStartedInternal(intent: String, sectionName: String? = null, intentResultId: String? = null, analyticsTags: Map<String, String>? = null, threadId: String? = null): Completable {
         preferenceHelper.getSessionId(sessionIncrementHandler)
         val section = sectionName ?: preferenceHelper.defaultItemSection
         val requestBody = AgentResultLoadStartedRequestBody(
                 intent = intent,
                 section = section,
                 intentResultId = intentResultId,
+                threadId = threadId?.ifEmpty { null },
                 c = BuildConfig.CLIENT_VERSION,
                 i = preferenceHelper.id,
                 s = preferenceHelper.getSessionId(),
@@ -3030,15 +3039,16 @@ object ConstructorIo {
      * @param sectionName the section name (defaults to "Products")
      * @param intentResultId the intent result identifier
      * @param analyticsTags additional analytics tags to pass
+     * @param threadId the thread identifier grouping events within one agent conversation
      */
-    fun trackAgentResultLoadFinished(intent: String, searchResultCount: Int, sectionName: String? = null, intentResultId: String? = null, analyticsTags: Map<String, String>? = null) {
-        val completable = trackAgentResultLoadFinishedInternal(intent, searchResultCount, sectionName, intentResultId, analyticsTags)
+    fun trackAgentResultLoadFinished(intent: String, searchResultCount: Int, sectionName: String? = null, intentResultId: String? = null, analyticsTags: Map<String, String>? = null, threadId: String? = null) {
+        val completable = trackAgentResultLoadFinishedInternal(intent, searchResultCount, sectionName, intentResultId, analyticsTags, threadId)
         disposable.add(completable.subscribeOn(Schedulers.io()).subscribe({}, {
             t -> e("Agent Result Load Finished error: ${t.message}")
         }))
     }
 
-    internal fun trackAgentResultLoadFinishedInternal(intent: String, searchResultCount: Int, sectionName: String? = null, intentResultId: String? = null, analyticsTags: Map<String, String>? = null): Completable {
+    internal fun trackAgentResultLoadFinishedInternal(intent: String, searchResultCount: Int, sectionName: String? = null, intentResultId: String? = null, analyticsTags: Map<String, String>? = null, threadId: String? = null): Completable {
         preferenceHelper.getSessionId(sessionIncrementHandler)
         val section = sectionName ?: preferenceHelper.defaultItemSection
         val requestBody = AgentResultLoadFinishedRequestBody(
@@ -3046,6 +3056,7 @@ object ConstructorIo {
                 searchResultCount = searchResultCount,
                 section = section,
                 intentResultId = intentResultId,
+                threadId = threadId?.ifEmpty { null },
                 c = BuildConfig.CLIENT_VERSION,
                 i = preferenceHelper.id,
                 s = preferenceHelper.getSessionId(),
@@ -3077,15 +3088,16 @@ object ConstructorIo {
      * @param sectionName the section name (defaults to "Products")
      * @param intentResultId the intent result identifier
      * @param analyticsTags additional analytics tags to pass
+     * @param threadId the thread identifier grouping events within one agent conversation
      */
-    fun trackAgentResultClick(intent: String, searchResultId: String, itemId: String? = null, itemName: String? = null, variationId: String? = null, sectionName: String? = null, intentResultId: String? = null, analyticsTags: Map<String, String>? = null) {
-        val completable = trackAgentResultClickInternal(intent, searchResultId, itemId, itemName, variationId, sectionName, intentResultId, analyticsTags)
+    fun trackAgentResultClick(intent: String, searchResultId: String, itemId: String? = null, itemName: String? = null, variationId: String? = null, sectionName: String? = null, intentResultId: String? = null, analyticsTags: Map<String, String>? = null, threadId: String? = null) {
+        val completable = trackAgentResultClickInternal(intent, searchResultId, itemId, itemName, variationId, sectionName, intentResultId, analyticsTags, threadId)
         disposable.add(completable.subscribeOn(Schedulers.io()).subscribe({}, {
             t -> e("Agent Result Click error: ${t.message}")
         }))
     }
 
-    internal fun trackAgentResultClickInternal(intent: String, searchResultId: String, itemId: String? = null, itemName: String? = null, variationId: String? = null, sectionName: String? = null, intentResultId: String? = null, analyticsTags: Map<String, String>? = null): Completable {
+    internal fun trackAgentResultClickInternal(intent: String, searchResultId: String, itemId: String? = null, itemName: String? = null, variationId: String? = null, sectionName: String? = null, intentResultId: String? = null, analyticsTags: Map<String, String>? = null, threadId: String? = null): Completable {
         preferenceHelper.getSessionId(sessionIncrementHandler)
         val section = sectionName ?: preferenceHelper.defaultItemSection
         val requestBody = AgentResultClickRequestBody(
@@ -3096,6 +3108,7 @@ object ConstructorIo {
                 variationId = variationId,
                 section = section,
                 intentResultId = intentResultId,
+                threadId = threadId?.ifEmpty { null },
                 c = BuildConfig.CLIENT_VERSION,
                 i = preferenceHelper.id,
                 s = preferenceHelper.getSessionId(),
@@ -3126,15 +3139,16 @@ object ConstructorIo {
      * @param sectionName the section name (defaults to "Products")
      * @param intentResultId the intent result identifier
      * @param analyticsTags additional analytics tags to pass
+     * @param threadId the thread identifier grouping events within one agent conversation
      */
-    fun trackAgentResultView(intent: String, searchResultId: String, numResultsViewed: Int, items: List<ResultsImpressionItem>? = null, sectionName: String? = null, intentResultId: String? = null, analyticsTags: Map<String, String>? = null) {
-        val completable = trackAgentResultViewInternal(intent, searchResultId, numResultsViewed, items, sectionName, intentResultId, analyticsTags)
+    fun trackAgentResultView(intent: String, searchResultId: String, numResultsViewed: Int, items: List<ResultsImpressionItem>? = null, sectionName: String? = null, intentResultId: String? = null, analyticsTags: Map<String, String>? = null, threadId: String? = null) {
+        val completable = trackAgentResultViewInternal(intent, searchResultId, numResultsViewed, items, sectionName, intentResultId, analyticsTags, threadId)
         disposable.add(completable.subscribeOn(Schedulers.io()).subscribe({}, {
             t -> e("Agent Result View error: ${t.message}")
         }))
     }
 
-    internal fun trackAgentResultViewInternal(intent: String, searchResultId: String, numResultsViewed: Int, items: List<ResultsImpressionItem>? = null, sectionName: String? = null, intentResultId: String? = null, analyticsTags: Map<String, String>? = null): Completable {
+    internal fun trackAgentResultViewInternal(intent: String, searchResultId: String, numResultsViewed: Int, items: List<ResultsImpressionItem>? = null, sectionName: String? = null, intentResultId: String? = null, analyticsTags: Map<String, String>? = null, threadId: String? = null): Completable {
         preferenceHelper.getSessionId(sessionIncrementHandler)
         val section = sectionName ?: preferenceHelper.defaultItemSection
         val cappedItems = items?.take(100)
@@ -3145,6 +3159,7 @@ object ConstructorIo {
                 items = cappedItems,
                 section = section,
                 intentResultId = intentResultId,
+                threadId = threadId?.ifEmpty { null },
                 c = BuildConfig.CLIENT_VERSION,
                 i = preferenceHelper.id,
                 s = preferenceHelper.getSessionId(),
@@ -3174,15 +3189,16 @@ object ConstructorIo {
      * @param sectionName the section name (defaults to "Products")
      * @param intentResultId the intent result identifier
      * @param analyticsTags additional analytics tags to pass
+     * @param threadId the thread identifier grouping events within one agent conversation
      */
-    fun trackAgentSearchSubmit(intent: String, searchTerm: String, searchResultId: String, sectionName: String? = null, intentResultId: String? = null, analyticsTags: Map<String, String>? = null) {
-        val completable = trackAgentSearchSubmitInternal(intent, searchTerm, searchResultId, sectionName, intentResultId, analyticsTags)
+    fun trackAgentSearchSubmit(intent: String, searchTerm: String, searchResultId: String, sectionName: String? = null, intentResultId: String? = null, analyticsTags: Map<String, String>? = null, threadId: String? = null) {
+        val completable = trackAgentSearchSubmitInternal(intent, searchTerm, searchResultId, sectionName, intentResultId, analyticsTags, threadId)
         disposable.add(completable.subscribeOn(Schedulers.io()).subscribe({}, {
             t -> e("Agent Search Submit error: ${t.message}")
         }))
     }
 
-    internal fun trackAgentSearchSubmitInternal(intent: String, searchTerm: String, searchResultId: String, sectionName: String? = null, intentResultId: String? = null, analyticsTags: Map<String, String>? = null): Completable {
+    internal fun trackAgentSearchSubmitInternal(intent: String, searchTerm: String, searchResultId: String, sectionName: String? = null, intentResultId: String? = null, analyticsTags: Map<String, String>? = null, threadId: String? = null): Completable {
         preferenceHelper.getSessionId(sessionIncrementHandler)
         val section = sectionName ?: preferenceHelper.defaultItemSection
         val requestBody = AgentSearchSubmitRequestBody(
@@ -3191,6 +3207,7 @@ object ConstructorIo {
                 searchResultId = searchResultId,
                 section = section,
                 intentResultId = intentResultId,
+                threadId = threadId?.ifEmpty { null },
                 c = BuildConfig.CLIENT_VERSION,
                 i = preferenceHelper.id,
                 s = preferenceHelper.getSessionId(),
@@ -3202,6 +3219,63 @@ object ConstructorIo {
         )
 
         return dataManager.trackAgentSearchSubmit(
+                requestBody,
+                arrayOf(Constants.QueryConstants.SECTION to section)
+        )
+    }
+
+    /**
+     * Tracks agent button click events: the user tapped a CTA whose primary action is to open or start an agent experience.
+     *
+     * Example:
+     * ```
+     * ConstructorIo.trackAgentButtonClick(
+     *     mode = AgentMode.CHAT,
+     *     agentDomain = "assistant",
+     *     positionOnPage = "search_bar",
+     *     pageType = AgentPageType.PDP,
+     *     instanceId = 1
+     * )
+     * ```
+     * @param mode the agent mode the CTA opens or starts
+     * @param agentDomain the agent experience the CTA opens or starts, e.g. "assistant" or "explorer"
+     * @param positionOnPage a stable label describing where the CTA is placed, e.g. "header" or "search_bar"
+     * @param pageType the page surface where the CTA was clicked
+     * @param instanceId 1-based index distinguishing CTA instances with the same mode and position on one page view
+     * @param sectionName the section name (defaults to "Products")
+     * @param analyticsTags additional analytics tags to pass
+     */
+    fun trackAgentButtonClick(mode: AgentMode, agentDomain: String? = null, positionOnPage: String? = null, pageType: AgentPageType? = null, instanceId: Int? = null, sectionName: String? = null, analyticsTags: Map<String, String>? = null) {
+        val completable = trackAgentButtonClickInternal(mode, agentDomain, positionOnPage, pageType, instanceId, sectionName, analyticsTags)
+        disposable.add(completable.subscribeOn(Schedulers.io()).subscribe({}, {
+            t -> e("Agent Button Click error: ${t.message}")
+        }))
+    }
+
+    internal fun trackAgentButtonClickInternal(mode: AgentMode, agentDomain: String? = null, positionOnPage: String? = null, pageType: AgentPageType? = null, instanceId: Int? = null, sectionName: String? = null, analyticsTags: Map<String, String>? = null): Completable {
+        if (instanceId != null && instanceId < 1) {
+            return Completable.error(IllegalArgumentException("instanceId must be 1 or greater"))
+        }
+        preferenceHelper.getSessionId(sessionIncrementHandler)
+        val section = sectionName ?: preferenceHelper.defaultItemSection
+        val requestBody = AgentButtonClickRequestBody(
+                mode = mode,
+                agentDomain = agentDomain?.ifEmpty { null },
+                positionOnPage = positionOnPage?.ifEmpty { null },
+                pageType = pageType,
+                instanceId = instanceId,
+                section = section,
+                c = BuildConfig.CLIENT_VERSION,
+                i = preferenceHelper.id,
+                s = preferenceHelper.getSessionId(),
+                key = preferenceHelper.apiKey,
+                ui = configMemoryHolder.userId,
+                us = configMemoryHolder.segments,
+                analyticsTags = mergeAnalyticsTags(configMemoryHolder.defaultAnalyticsTags, analyticsTags),
+                _dt = System.currentTimeMillis()
+        )
+
+        return dataManager.trackAgentButtonClick(
                 requestBody,
                 arrayOf(Constants.QueryConstants.SECTION to section)
         )
